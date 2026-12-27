@@ -49,3 +49,11 @@
 | `id` | Kalkulator Pajak Mobil Dinas BIK Irlandia | Hitung pajak BIK mobil dinas di Irlandia (2025–2026) berdasarkan OMV, kategori CO2, jarak tempuh dinas, dan insentif EV. |
 | `vi` | Tính thuế BIK xe công ty (Ireland) | Tính thuế phúc lợi xe công ty (BIK) tại Ireland giai đoạn 2025–2026 theo OMV, mức CO2, số km công tác và ưu đãi xe điện. |
 | `th` | คำนวณภาษีรถบริษัท BIK ไอร์แลนด์ | คำนวณภาษีสวัสดิการรถบริษัท (BIK) ของไอร์แลนด์ปี 2025–2026 ตามมูลค่า OMV ระดับ CO2 ระยะทางธุรกิจ และส่วนลดรถ EV |
+
+## GitHub 發布紀錄（GH 發布員）
+- **發布時間**：2026-12-27T14:41:53.360Z
+- **GitHub 儲存庫**：https://github.com/peterkuo/ie-bik-car（Public，分支 `main`）
+- **Pages 來源**：`main` 根目錄（`/`）
+- **正式網址**：https://peterkuo.github.io/ie-bik-car/
+- **發布版號**：v001
+- **公關佇列**：已透過 `publish-app.mjs ie-bik-car --sync --queue` 投遞至 `webApps` 待合批收錄。
