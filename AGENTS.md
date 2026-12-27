@@ -22,4 +22,6 @@
 
 ## 本專案特有需求
 
-由接手 AI 依需求填入。
+- **地區分類**：**(A) 類硬法規／硬格式地區限定 App**，ISO 3166-1 alpha-2 `data-region="IE"`（Ireland），綁定愛爾蘭稅務局（Revenue Commissioners）TDM Part 05-01-01b 公司車 BIK 福利稅計算規則（2025–2026）。
+- **語系規則（R127）**：Beta 期為單語 `[en]`（隱藏 `#language` 選單），摘 `Beta` 轉正前須補齊全 18 語 UI；`tools/directory-names.json` 已填齊全部 18 語簡短在地名稱並註明適用地區。
+- **法規元資料（R130）**：`calc.js` 導出 `LAW_META`；若系統日期已達或超過 `reviewDue`（`2027-01-01`），畫面自動顯示低調黃色警示條並維持開放試算。

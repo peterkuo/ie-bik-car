@@ -1,15 +1,15 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-region="IE">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="author" content="TaiOne">
   <meta name="theme-color" content="#f5f3ec">
-  <meta name="description" content="ie-bik-car — a simple offline counter for phones, tablets and desktops.">
+  <meta name="description" content="Calculate Irish Revenue Benefit-in-Kind (BIK) company car tax by OMV, CO2 category (A1–E), annual business mileage band, and 2025–2026 EV OMV relief. 100% local and offline.">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="ie-bik-car">
-  <meta property="og:description" content="ie-bik-car — a simple offline counter for phones, tablets and desktops.">
-  <title>ie-bik-car</title>
+  <meta property="og:title" content="IE Company Car BIK Calc">
+  <meta property="og:description" content="Ireland company car Benefit-in-Kind (BIK) calculator for 2025–2026: OMV reductions, Category A1 EV rates, business mileage bands, and PAYE/USC/PRSI estimate.">
+  <title>IE Company Car BIK Calc</title>
   <!-- web:head -->
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icons/app-192.png">
@@ -17,6 +17,7 @@
   <link rel="stylesheet" href="./style.css">
   <script defer src="./version.js"></script>
   <script defer src="./locales.js"></script>
+  <script defer src="./calc.js"></script>
   <script defer src="./app.js"></script>
   <script defer src="./site.js"></script>
   <script defer src="./download.js"></script>
@@ -25,28 +26,275 @@
 </head>
 <body>
   <main>
-    <header>
-      <strong dir="ltr">ie-bik-car</strong>
-      <small id="version" dir="ltr"></small>
-      <button id="help" aria-label="Help" aria-haspopup="dialog">?</button>
+    <header class="app-header">
+      <div class="brand">
+        <svg class="brand-icon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M5 14l1.8-4.8A2 2 0 0 1 8.67 8h6.66a2 2 0 0 1 1.87 1.2L19 14"/>
+          <rect x="3" y="13.5" width="18" height="4.5" rx="1.6"/>
+          <circle cx="7" cy="18.5" r="1.5"/>
+          <circle cx="17" cy="18.5" r="1.5"/>
+        </svg>
+        <strong data-text="appTitle">IE Company Car BIK Calc</strong>
+        <span class="region-pill" dir="ltr" data-text="regionBadge">IE</span>
+        <small class="meta-ver" dir="ltr"><span id="version">v001</span> · Beta <span class="byline">by TaiOne</span></small>
+      </div>
+      <button id="help" type="button" aria-label="Help &amp; legal notes" aria-haspopup="dialog">?</button>
     </header>
-    <output id="value" dir="ltr">0</output>
-    <section dir="ltr">
-      <button id="subtract" aria-label="−1">−</button>
-      <button id="add" aria-label="+1">+</button>
-    </section>
-    <button id="reset" data-text="clear">Clear</button>
-  </main>
-  <dialog aria-labelledby="guide">
-    <form method="dialog">
-      <h2 id="guide" data-text="help">Help</h2>
-      <button id="close" aria-label="Close">×</button>
-    </form>
-    <div class="lang-row">
-      <label for="language" data-text="language">Language</label>
-      <select id="language" aria-label="Language"></select>
+
+    <div id="lawReviewBanner" class="law-banner" role="status" hidden>
+      <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+        <circle cx="10" cy="10" r="8"/>
+        <path d="M10 6v5M10 14h.01" stroke-linecap="round"/>
+      </svg>
+      <span data-text="lawReviewBanner">Tax year 2025–2026 rules shown (scheduled review due 2027-01-01). Verify current rates with Revenue Commissioners; calculation remains open for reference and prior-year checks.</span>
     </div>
-    <button id="share" type="button" data-text="share">Share</button>
+
+    <div class="print-header" aria-hidden="true">
+      <div class="print-title">Ireland Company Car Benefit-in-Kind (BIK) Summary</div>
+      <div id="printMeta" class="print-meta tabular"></div>
+    </div>
+
+    <nav class="tabs" role="tablist" aria-label="Calculator views">
+      <button id="tabCalc" type="button" role="tab" aria-selected="true" aria-controls="panelCalc">Calculator</button>
+      <button id="tabBreakdown" type="button" role="tab" aria-selected="false" aria-controls="panelBreakdown">Breakdown &amp; Matrix</button>
+    </nav>
+
+    <div class="workspace">
+      <section id="panelCalc" class="panel is-active left-col" aria-labelledby="tabCalc">
+        <div id="mobileSummaryStrip" class="mobile-summary" aria-live="polite">
+          <div class="ms-main">
+            <span class="ms-label">Annual BIK Cash Equivalent</span>
+            <strong id="msAnnualBik" class="ms-value tabular" dir="ltr">€2,640.00</strong>
+          </div>
+          <div class="ms-sub tabular">
+            <span id="msMonthlyBik">€220.00/mo</span>
+            <span id="msRateBadge" class="ms-pill">12% · Cat A1</span>
+          </div>
+        </div>
+
+        <div class="card input-card">
+          <div class="card-top-row">
+            <div class="seg-group" role="group" aria-label="Tax year">
+              <button id="year2026" type="button" class="seg-btn is-selected" aria-pressed="true">2026 (A1 EV)</button>
+              <button id="year2025" type="button" class="seg-btn" aria-pressed="false">2025 (Prior)</button>
+            </div>
+            <div class="preset-group" role="group" aria-label="Quick examples">
+              <button id="presetEv" type="button" class="chip-btn">EV €52k</button>
+              <button id="presetPhev" type="button" class="chip-btn">PHEV €48k</button>
+              <button id="presetIce" type="button" class="chip-btn">Petrol €42k</button>
+              <button id="resetBtn" type="button" class="chip-btn chip-reset">Reset</button>
+            </div>
+          </div>
+
+          <div class="field-grid">
+            <div class="field-block">
+              <div class="field-head">
+                <label for="omvInput">Original Market Value (OMV)</label>
+                <span class="field-hint">List price new incl. VAT &amp; VRT</span>
+              </div>
+              <div class="input-box">
+                <span class="unit-prefix" aria-hidden="true">€</span>
+                <input id="omvInput" type="number" inputmode="decimal" min="0" max="1000000" step="500" size="1" value="52000" dir="ltr">
+              </div>
+            </div>
+
+            <div class="field-block">
+              <div class="field-head">
+                <span id="co2Label">CO₂ Emissions Category</span>
+                <span id="co2ReliefNote" class="field-hint tabular">€30,000 OMV relief (2026)</span>
+              </div>
+              <div class="cat-grid" role="group" aria-labelledby="co2Label">
+                <button id="catA1" type="button" class="cat-btn is-selected" data-cat="A1" aria-pressed="true">
+                  <strong>A1</strong><span>0 g/km · EV</span>
+                </button>
+                <button id="catA" type="button" class="cat-btn" data-cat="A" aria-pressed="false">
+                  <strong>A</strong><span>1–59 g/km</span>
+                </button>
+                <button id="catB" type="button" class="cat-btn" data-cat="B" aria-pressed="false">
+                  <strong>B</strong><span>60–99 g/km</span>
+                </button>
+                <button id="catC" type="button" class="cat-btn" data-cat="C" aria-pressed="false">
+                  <strong>C</strong><span>100–139 g/km</span>
+                </button>
+                <button id="catD" type="button" class="cat-btn" data-cat="D" aria-pressed="false">
+                  <strong>D</strong><span>140–179 g/km</span>
+                </button>
+                <button id="catE" type="button" class="cat-btn" data-cat="E" aria-pressed="false">
+                  <strong>E</strong><span>180+ g/km</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="field-block">
+              <div class="field-head">
+                <label for="kmInput">Annual Business Mileage</label>
+                <span id="kmBandTag" class="field-hint tabular">Band 2: 26,001–39,000 km</span>
+              </div>
+              <div class="km-row">
+                <div class="input-box">
+                  <input id="kmInput" type="number" inputmode="numeric" min="0" max="200000" step="500" size="1" value="30000" dir="ltr">
+                  <span class="unit-suffix" aria-hidden="true">km/yr</span>
+                </div>
+                <input id="kmSlider" class="km-slider" type="range" min="0" max="60000" step="500" value="30000" aria-label="Annual business mileage slider">
+              </div>
+              <div class="band-pills" role="group" aria-label="Business mileage bands">
+                <button id="band0Btn" type="button" class="band-pill" data-km="15000">0–26k</button>
+                <button id="band1Btn" type="button" class="band-pill is-selected" data-km="30000">26k–39k</button>
+                <button id="band2Btn" type="button" class="band-pill" data-km="42000">39k–48k</button>
+                <button id="band3Btn" type="button" class="band-pill" data-km="50000">48k+</button>
+              </div>
+            </div>
+          </div>
+
+          <details id="optionsAccordion" class="options-accordion">
+            <summary>
+              <span>Part-year dates, contribution &amp; PAYE estimate</span>
+              <span id="optionsBadge" class="summary-pill tabular">Full yr · 52.35%</span>
+            </summary>
+            <div class="options-body">
+              <label class="check-row">
+                <input id="partYearToggle" type="checkbox">
+                <span>Pro-rate for part-year car availability (UTC days)</span>
+              </label>
+              <div id="partYearFields" class="date-grid" hidden>
+                <label class="sub-field">
+                  <span>Available from</span>
+                  <input id="availFrom" type="date" size="1" value="2026-01-01" dir="ltr">
+                </label>
+                <label class="sub-field">
+                  <span>Available to</span>
+                  <input id="availTo" type="date" size="1" value="2026-12-31" dir="ltr">
+                </label>
+                <div id="activeDaysNote" class="days-note tabular">365 / 365 days</div>
+              </div>
+
+              <div class="sub-field">
+                <div class="field-head">
+                  <label for="contribInput">Employee contribution (“making good”, €/yr)</label>
+                  <span class="field-hint">Deducted from annual BIK</span>
+                </div>
+                <div class="input-box">
+                  <span class="unit-prefix" aria-hidden="true">€</span>
+                  <input id="contribInput" type="number" inputmode="decimal" min="0" max="100000" step="100" size="1" value="0" dir="ltr">
+                </div>
+              </div>
+
+              <div class="sub-field">
+                <div class="field-head">
+                  <span>Marginal Payroll Tax Estimate (PAYE + USC + PRSI)</span>
+                </div>
+                <div class="tax-presets" role="group" aria-label="Marginal tax presets">
+                  <button id="taxHigher" type="button" class="chip-btn is-selected" aria-pressed="true">Higher 52.35%</button>
+                  <button id="taxMiddle" type="button" class="chip-btn" aria-pressed="false">Standard 27.35%</button>
+                  <button id="taxOff" type="button" class="chip-btn" aria-pressed="false">BIK only</button>
+                </div>
+                <div id="customTaxGrid" class="tax-select-grid">
+                  <label class="sub-field">
+                    <span>Income Tax</span>
+                    <select id="itSelect">
+                      <option value="4000" selected>40%</option>
+                      <option value="2000">20%</option>
+                      <option value="0">0%</option>
+                    </select>
+                  </label>
+                  <label class="sub-field">
+                    <span>USC</span>
+                    <select id="uscSelect">
+                      <option value="800" selected>8%</option>
+                      <option value="300">3%</option>
+                      <option value="200">2%</option>
+                      <option value="50">0.5%</option>
+                      <option value="0">0%</option>
+                    </select>
+                  </label>
+                  <label class="sub-field">
+                    <span>PRSI (Class A)</span>
+                    <select id="prsiSelect">
+                      <option value="435" selected>4.35% (Oct 2026+)</option>
+                      <option value="420">4.20% (Jan–Sep 2026)</option>
+                      <option value="410">4.10% (2025)</option>
+                      <option value="0">0%</option>
+                    </select>
+                  </label>
+                </div>
+              </div>
+            </div>
+          </details>
+        </div>
+      </section>
+
+      <section id="panelBreakdown" class="panel right-col" aria-labelledby="tabBreakdown">
+        <div class="card result-card">
+          <div class="result-top">
+            <span id="resultEyebrow" class="result-eyebrow tabular">2026 · Cat A1 (0 g/km EV) · 12% BIK Rate</span>
+            <div class="result-hero">
+              <div class="hero-label">Annual Taxable BIK (Cash Equivalent)</div>
+              <div id="annualBikValue" class="hero-number tabular" dir="ltr">€2,640.00</div>
+              <div class="hero-sub tabular">
+                <span>Monthly: <strong id="monthlyBikValue" dir="ltr">€220.00</strong></span>
+                <span>Weekly: <strong id="weeklyBikValue" dir="ltr">€50.77</strong></span>
+              </div>
+            </div>
+            <div id="payrollBox" class="payroll-box tabular">
+              <span id="payrollLabel">Est. Payroll Cost (52.35%)</span>
+              <strong id="payrollAnnual" dir="ltr">€1,382.04 / yr</strong>
+              <span id="payrollMonthly" class="payroll-sub" dir="ltr">(€115.17 / mo)</span>
+            </div>
+          </div>
+
+          <div id="cliffHint" class="insight-bar"></div>
+          <div id="yearCompareHint" class="compare-bar tabular"></div>
+
+          <h2 class="section-label">Statutory Calculation Breakdown</h2>
+          <dl class="ledger tabular">
+            <div><dt>Original Market Value (OMV)</dt><dd id="bkOmv" dir="ltr">€52,000.00</dd></div>
+            <div><dt id="bkUnivLabel">Universal OMV reduction (Cat A1–D)</dt><dd id="bkUniv" dir="ltr">−€10,000.00</dd></div>
+            <div id="bkEvRow"><dt id="bkEvLabel">EV-specific OMV relief (2026)</dt><dd id="bkEv" dir="ltr">−€20,000.00</dd></div>
+            <div class="ledger-subtotal"><dt>Adjusted Taxable OMV</dt><dd id="bkAdjOmv" dir="ltr">€22,000.00</dd></div>
+            <div><dt id="bkRateLabel">BIK rate (26,001–39,000 km)</dt><dd id="bkRate" dir="ltr">12%</dd></div>
+            <div id="bkProRataRow" hidden><dt id="bkProRataLabel">Part-year pro-rata</dt><dd id="bkProRata" dir="ltr">365 / 365 days</dd></div>
+            <div id="bkContribRow" hidden><dt>Less employee contribution</dt><dd id="bkContrib" dir="ltr">−€0.00</dd></div>
+            <div class="ledger-total"><dt>Taxable BIK Cash Equivalent</dt><dd id="bkTotal" dir="ltr">€2,640.00</dd></div>
+          </dl>
+
+          <h2 class="section-label" id="matrixHeading">Category A1 Mileage Band Matrix (2026)</h2>
+          <div id="rateMatrix" class="rate-matrix tabular" role="table" aria-label="BIK rates across mileage bands"></div>
+
+          <div class="result-actions">
+            <button id="printBtn" type="button" class="btn-primary">Print / A4 Summary</button>
+            <button id="copySummaryBtn" type="button" class="btn-secondary">Copy Summary</button>
+          </div>
+
+          <p class="disclaimer" data-text="disclaimer">For local estimation only — not formal tax or legal advice. Rules reflect Revenue Commissioners (Ireland) TDM Part 05-01-01b for tax years 2025–2026.</p>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <dialog aria-labelledby="guide">
+    <form method="dialog" class="dialog-head">
+      <h2 id="guide" data-text="help">Help &amp; legal notes</h2>
+      <button id="close" type="button" aria-label="Close">×</button>
+    </form>
+
+    <div class="dialog-controls">
+      <div id="langRow" class="lang-row" hidden>
+        <label for="language" data-text="language">Language</label>
+        <select id="language" aria-label="Language" hidden></select>
+      </div>
+      <button id="share" type="button" data-role="share" data-text="share">Share tool link</button>
+    </div>
+
+    <div class="guide-body">
+      <h3>Ireland Company Car BIK (2025–2026)</h3>
+      <p><strong>Original Market Value (OMV):</strong> Use the official Irish list price (including VAT and VRT) when the car was first registered as new, even if bought second-hand or discounted.</p>
+      <p><strong>2026 EV Rule Changes:</strong> From 1 January 2026, zero-emission vehicles (0 g/km) move into dedicated <strong>Category A1</strong> (15% / 12% / 9% / 6%) with a combined <strong>€30,000</strong> OMV reduction (€10,000 universal + €20,000 EV relief). In 2025, EVs received €45,000 total OMV reduction under Category A rates (22.5% / 18% / 13.5% / 9%).</p>
+      <p><strong>Business Mileage:</strong> Exclude regular home-to-work commuting. The 48,001+ km highest-relief band is permanent from 2026.</p>
+      <p><strong>100% Local &amp; Private:</strong> All inputs stay in your browser only. Nothing is uploaded.</p>
+      <p class="disclaimer" data-text="disclaimer">For local estimation only — not formal tax or legal advice. Rules reflect Revenue Commissioners (Ireland) TDM Part 05-01-01b for tax years 2025–2026.</p>
+      <p class="authority-note">Source: <span dir="ltr">Revenue Commissioners (Ireland) · TDM Part 05-01-01b</span></p>
+    </div>
+
     <!-- web:install -->
     <button id="update" type="button" data-text="checkUpdate" hidden>Check for updates and install</button>
     <p data-text="browserUpdates"></p>
@@ -68,15 +316,20 @@
     <h3>Android</h3>
     <p data-text="installAndroid"></p>
     <!-- /web:install -->
+
     <footer>
       <p data-text="author"></p>
       <div class="footer-links">
         <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">More apps by TaiOne ↗</a>
-        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=ie-bik-car&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=ie-bik-car&amp;v=v001&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
         <a href="./LICENSE" dir="ltr">© 2026 TaiOne · MIT License</a>
       </div>
     </footer>
   </dialog>
-  <div id="toast" popover="manual" role="status" aria-live="polite"></div>
+
+  <div id="toast" popover="manual" role="status" aria-live="polite">
+    <span id="toastText"></span>
+    <button id="toastUndo" type="button" class="toast-undo" hidden data-text="undo">Undo</button>
+  </div>
 </body>
 </html>

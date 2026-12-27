@@ -1,8 +1,9 @@
 'use strict';
 
-// Adapt this guard when replacing the counter. Preserve any work in progress.
+// Preserve any work in progress before applying an installed update.
 function canApplyUpdate() {
-  return count === 0;
+  if (typeof count === 'number') return count === 0;
+  return typeof isCalculatorDirty === 'function' ? !isCalculatorDirty() : true;
 }
 
 const fromWebApps = (typeof window !== 'undefined' && window.__fromWebApps === true) ||

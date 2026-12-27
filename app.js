@@ -1,111 +1,522 @@
 'use strict';
 
 const el = id => document.getElementById(id);
-const storageKey = 'ie-bik-car.language';
-const language = el('language');
+const STATE_KEY = 'ie-bik-car.state.v1';
+const CAT_IDS = ['catA1', 'catA', 'catB', 'catC', 'catD', 'catE'];
+const BAND_IDS = ['band0Btn', 'band1Btn', 'band2Btn', 'band3Btn'];
+
+const DEFAULT_STATE = () => ({
+  taxYear: 2026,
+  omvEur: 52000,
+  category: 'A1',
+  annualKm: 30000,
+  partYear: false,
+  availFrom: '2026-01-01',
+  availTo: '2026-12-31',
+  contribEur: 0,
+  taxPreset: 'higher',
+  itBps: 4000,
+  uscBps: 800,
+  prsiBps: 435
+});
+
+let state = loadState();
+let undoSnapshot = null;
+let toastTimer = 0;
+
+function loadState() {
+  const base = DEFAULT_STATE();
+  try {
+    const raw = localStorage.getItem(STATE_KEY);
+    if (!raw) return base;
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object') return base;
+    return {
+      taxYear: Number(parsed.taxYear) === 2025 ? 2025 : 2026,
+      omvEur: Number.isFinite(Number(parsed.omvEur)) ? Math.max(0, Number(parsed.omvEur)) : base.omvEur,
+      category: CO2_CATEGORIES[parsed.category] ? parsed.category : base.category,
+      annualKm: Number.isFinite(Number(parsed.annualKm)) ? Math.max(0, Math.round(Number(parsed.annualKm))) : base.annualKm,
+      partYear: Boolean(parsed.partYear),
+      availFrom: typeof parsed.availFrom === 'string' ? parsed.availFrom : base.availFrom,
+      availTo: typeof parsed.availTo === 'string' ? parsed.availTo : base.availTo,
+      contribEur: Number.isFinite(Number(parsed.contribEur)) ? Math.max(0, Number(parsed.contribEur)) : 0,
+      taxPreset: ['higher', 'middle', 'off', 'custom'].includes(parsed.taxPreset) ? parsed.taxPreset : 'higher',
+      itBps: Number.isFinite(Number(parsed.itBps)) ? Math.max(0, Number(parsed.itBps)) : base.itBps,
+      uscBps: Number.isFinite(Number(parsed.uscBps)) ? Math.max(0, Number(parsed.uscBps)) : base.uscBps,
+      prsiBps: Number.isFinite(Number(parsed.prsiBps)) ? Math.max(0, Number(parsed.prsiBps)) : base.prsiBps
+    };
+  } catch {
+    return base;
+  }
+}
+
+function saveState() {
+  try {
+    localStorage.setItem(STATE_KEY, JSON.stringify(state));
+  } catch {}
+}
+
+function isCalculatorDirty() {
+  return state.omvEur > 0 && JSON.stringify(state) !== JSON.stringify(DEFAULT_STATE());
+}
+
 const dialog = document.querySelector('dialog');
 const toast = el('toast');
-let toastTimer = 0;
-function showToast(message, durationMs = 1800) {
-  if (!toast) return;
+const toastText = el('toastText');
+const toastUndo = el('toastUndo');
+
+function showToast(message, options = {}) {
+  if (!toast || !toastText) return;
   clearTimeout(toastTimer);
-  toast.textContent = String(message ?? '');
+  toastText.textContent = String(message ?? '');
+  if (toastUndo) {
+    if (typeof options.onUndo === 'function') {
+      toastUndo.hidden = false;
+      toastUndo.onclick = () => {
+        clearTimeout(toastTimer);
+        hideToast();
+        options.onUndo();
+      };
+    } else {
+      toastUndo.hidden = true;
+      toastUndo.onclick = null;
+    }
+  }
   if (typeof toast.showPopover === 'function') {
     try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
     try { toast.showPopover(); } catch {}
   }
   toast.classList.add('show');
-  toastTimer = setTimeout(() => {
-    toast.classList.remove('show');
-    if (typeof toast.hidePopover === 'function') {
-      try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
-    }
-  }, durationMs);
+  toastTimer = setTimeout(hideToast, options.durationMs || (options.onUndo ? 4500 : 1800));
 }
-let choice = matchLanguage(new URLSearchParams(location.search).get('lang'));
-try { choice ||= matchLanguage(localStorage.getItem(storageKey)); } catch {}
-el('version').textContent = RELEASE;
-language.add(new Option('', 'auto'));
-for (const [code, text] of Object.entries(messages)) language.add(new Option(text.name,code));
 
-function translate() {
-  const code = choice || detectLanguage(navigator.languages, navigator.language);
-  const t = messages[code];
-  document.documentElement.lang = code;
-  document.documentElement.dir = code === 'ar' ? 'rtl' : 'ltr';
-  language.options[0].textContent = t.auto;
-  language.value = choice || 'auto';
-  for (const id of ['language','help','close']) el(id).setAttribute('aria-label',t[id]);
-  for (const node of document.querySelectorAll('[data-text]')) node.textContent = t[node.dataset.text];
+function hideToast() {
+  if (!toast) return;
+  toast.classList.remove('show');
+  if (typeof toast.hidePopover === 'function') {
+    try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+  }
+}
+
+function initI18nAndMeta() {
+  const t = messages.en;
+  document.documentElement.lang = 'en';
+  document.documentElement.dir = 'ltr';
+  el('version').textContent = RELEASE;
+
+  // R127: Single-language [en] hides #language everywhere; keep option wiring ready if expanded later.
+  const langRow = el('langRow');
+  const language = el('language');
+  if (langRow) langRow.hidden = true;
+  if (language) {
+    language.hidden = true;
+    language.add(new Option(t.name, 'en'));
+    language.value = 'en';
+  }
+
+  for (const id of ['help', 'close']) el(id).setAttribute('aria-label', t[id]);
+  for (const node of document.querySelectorAll('[data-text]')) {
+    if (t[node.dataset.text]) node.textContent = t[node.dataset.text];
+  }
   const moreApps = el('moreApps');
   if (moreApps) moreApps.setAttribute('aria-label', t.moreAppsAria);
   const fb = el('feedback');
   if (fb) {
-    const ver = typeof RELEASE === 'string' ? RELEASE : '';
-    const params = new URLSearchParams({ app: 'ie-bik-car', v: ver, lang: code });
+    const ver = typeof RELEASE === 'string' ? RELEASE : 'v001';
+    const params = new URLSearchParams({ app: 'ie-bik-car', v: ver, lang: 'en' });
     fb.setAttribute('href', 'https://peterkuo.github.io/webApps/feedback/?' + params.toString());
   }
-}
-language.onchange = () => {
-  choice = matchLanguage(language.value);
-  try {
-    if (choice) localStorage.setItem(storageKey, choice);
-    else localStorage.removeItem(storageKey);
-  } catch {}
-  if (location.protocol !== 'file:') {
-    const url = new URL(location.href);
-    url.searchParams.delete('lang');
-    history.replaceState(null,'',url);
-  }
-  translate();
-};
-window.addEventListener('languagechange',()=>{ if (!choice) translate(); });
-el('help').onclick = () => dialog.showModal();
-const shareBtn = el('share');
-if (shareBtn) {
-  // For result/interactive apps, move #share to the main page and include a readable summary (R053/R102).
-  shareBtn.onclick = async () => {
-    const code = choice || detectLanguage(navigator.languages, navigator.language);
-    const t = messages[code];
-    const url = /^https?:$/.test(location.protocol) ? location.origin + location.pathname : '';
-    const title = document.title;
-    const summary = url ? `${title} — ${url}` : title;
-    if (typeof navigator.share === 'function') {
-      try {
-        await navigator.share(url ? { title, text: title, url } : { title, text: title });
-        return;
-      } catch (err) {
-        if (err && err.name === 'AbortError') return;
-      }
-    }
-    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
-      try {
-        await navigator.clipboard.writeText(summary);
-        showToast(t.shareCopied);
-        return;
-      } catch {}
-    }
-    try {
-      const area = document.createElement('textarea');
-      area.value = summary;
-      area.setAttribute('readonly', '');
-      area.style.position = 'fixed';
-      area.style.opacity = '0';
-      document.body.append(area);
-      area.select();
-      const ok = document.execCommand('copy');
-      area.remove();
-      showToast(ok ? t.shareCopied : t.shareFailed);
-    } catch {
-      showToast(t.shareFailed);
-    }
-  };
-}
-translate();
 
-// Replace this demo with the actual tool.
-let count = 0;
-const show = n => { count = n; el('value').textContent = String(n); };
-el('add').onclick = () => show(count + 1);
-el('subtract').onclick = () => show(count - 1);
-el('reset').onclick = () => show(0);
+  // R130: Check LAW_META.reviewDue and show subtle yellow banner when overdue (calculation stays open).
+  const banner = el('lawReviewBanner');
+  if (banner) banner.hidden = !isLawReviewDue(new Date());
+}
+
+function syncInputsFromState() {
+  el('year2026').classList.toggle('is-selected', state.taxYear === 2026);
+  el('year2026').setAttribute('aria-pressed', String(state.taxYear === 2026));
+  el('year2025').classList.toggle('is-selected', state.taxYear === 2025);
+  el('year2025').setAttribute('aria-pressed', String(state.taxYear === 2025));
+
+  el('omvInput').value = state.omvEur === 0 ? '' : String(state.omvEur);
+  el('kmInput').value = String(state.annualKm);
+  el('kmSlider').value = String(Math.min(60000, state.annualKm));
+  el('contribInput').value = state.contribEur === 0 ? '' : String(state.contribEur);
+
+  for (const id of CAT_IDS) {
+    const btn = el(id);
+    if (!btn) continue;
+    const active = btn.dataset.cat === state.category;
+    btn.classList.toggle('is-selected', active);
+    btn.setAttribute('aria-pressed', String(active));
+  }
+  const catA1Span = el('catA1').querySelector('span');
+  if (catA1Span) catA1Span.textContent = state.taxYear === 2025 ? '0 g/km (Cat A)' : '0 g/km · EV';
+
+  el('partYearToggle').checked = state.partYear;
+  el('partYearFields').hidden = !state.partYear;
+  el('availFrom').min = `${state.taxYear}-01-01`;
+  el('availFrom').max = `${state.taxYear}-12-31`;
+  el('availTo').min = `${state.taxYear}-01-01`;
+  el('availTo').max = `${state.taxYear}-12-31`;
+  el('availFrom').value = state.availFrom;
+  el('availTo').value = state.availTo;
+
+  el('taxHigher').classList.toggle('is-selected', state.taxPreset === 'higher');
+  el('taxHigher').setAttribute('aria-pressed', String(state.taxPreset === 'higher'));
+  el('taxMiddle').classList.toggle('is-selected', state.taxPreset === 'middle');
+  el('taxMiddle').setAttribute('aria-pressed', String(state.taxPreset === 'middle'));
+  el('taxOff').classList.toggle('is-selected', state.taxPreset === 'off');
+  el('taxOff').setAttribute('aria-pressed', String(state.taxPreset === 'off'));
+
+  el('itSelect').value = String(state.itBps);
+  el('uscSelect').value = String(state.uscBps);
+  el('prsiSelect').value = String(state.prsiBps);
+  el('customTaxGrid').hidden = state.taxPreset === 'off';
+}
+
+function render() {
+  const res = calculateBik(state);
+  const altYear = state.taxYear === 2026 ? 2025 : 2026;
+  const altRes = calculateBik({ ...state, taxYear: altYear });
+
+  const { universalCapCents, evCapCents } = getOmvReductionCaps(state.taxYear, state.category);
+  const maxRelief = formatEurFromCents(universalCapCents + evCapCents);
+  el('co2ReliefNote').textContent = totalReliefNote(state.category, state.taxYear, maxRelief);
+  el('kmBandTag').textContent = `Band ${res.band.id + 1}: ${res.band.label}`;
+
+  for (let i = 0; i < BAND_IDS.length; i++) {
+    el(BAND_IDS[i]).classList.toggle('is-selected', res.band.id === i);
+  }
+
+  el('activeDaysNote').textContent = `${res.partYear.activeDays} / ${res.partYear.yearDays} days (${res.partYear.clampedFrom} to ${res.partYear.clampedTo})`;
+  const taxBadge = res.combinedTaxBps > 0 ? formatPctFromBps(res.combinedTaxBps) : 'BIK only';
+  const yrBadge = res.partYear.isFullYear ? 'Full yr' : `${res.partYear.activeDays}d`;
+  el('optionsBadge').textContent = `${yrBadge} · ${taxBadge}`;
+
+  const rateText = formatPctFromBps(res.rateBps);
+  const catLabel = state.taxYear === 2025 && res.categoryCode === 'A1' ? 'Cat A (0 g/km EV)' : `Cat ${res.categoryCode} (${res.category.range})`;
+  el('resultEyebrow').textContent = `${res.taxYear} Revenue BIK · ${catLabel} · ${rateText} Rate`;
+
+  const annualStr = formatEurFromCents(res.annualBikCents);
+  const monthlyStr = formatEurFromCents(res.monthlyBikCents);
+  const weeklyStr = formatEurFromCents(res.weeklyBikCents);
+
+  el('annualBikValue').textContent = annualStr;
+  el('monthlyBikValue').textContent = monthlyStr;
+  el('weeklyBikValue').textContent = weeklyStr;
+
+  el('msAnnualBik').textContent = annualStr;
+  el('msMonthlyBik').textContent = `${monthlyStr}/mo`;
+  el('msRateBadge').textContent = `${rateText} · Cat ${res.categoryCode}`;
+
+  const payrollBox = el('payrollBox');
+  if (res.combinedTaxBps > 0) {
+    payrollBox.hidden = false;
+    el('payrollLabel').textContent = `Est. Payroll Tax (${formatPctFromBps(res.combinedTaxBps)})`;
+    el('payrollAnnual').textContent = `${formatEurFromCents(res.estAnnualTaxCents)} / yr`;
+    el('payrollMonthly').textContent = `(${formatEurFromCents(res.estMonthlyTaxCents)} / mo)`;
+  } else {
+    payrollBox.hidden = true;
+  }
+
+  const cliffEl = el('cliffHint');
+  if (res.omvCents === 0) {
+    cliffEl.className = 'insight-bar is-optimal';
+    cliffEl.textContent = 'Enter an Original Market Value (OMV) to view mileage band savings.';
+  } else if (res.adjustedOmvCents === 0) {
+    cliffEl.className = 'insight-bar is-optimal';
+    cliffEl.textContent = `OMV (${formatEurFromCents(res.omvCents)}) is fully covered by the ${maxRelief} reduction — €0.00 taxable BIK.`;
+  } else if (res.nextBandHint) {
+    cliffEl.className = 'insight-bar';
+    cliffEl.textContent = `${res.nextBandHint.kmNeeded.toLocaleString('en-IE')} km more business travel reaches the ${formatPctFromBps(res.nextBandHint.nextRateBps)} band (−${formatEurFromCents(res.nextBandHint.savingCents)}/yr BIK).`;
+  } else {
+    cliffEl.className = 'insight-bar is-optimal';
+    cliffEl.textContent = `Lowest mileage tier reached (${rateText} at 48,001+ km permanent threshold).`;
+  }
+
+  const deltaCents = res.annualBikCents - altRes.annualBikCents;
+  const cmpEl = el('yearCompareHint');
+  if (deltaCents === 0) {
+    cmpEl.textContent = `${altYear} comparison: identical ${formatEurFromCents(altRes.annualBikCents)}/yr BIK.`;
+  } else {
+    const sign = deltaCents > 0 ? '+' : '−';
+    cmpEl.textContent = `vs ${altYear}: ${formatEurFromCents(altRes.annualBikCents)}/yr (${sign}${formatEurFromCents(Math.abs(deltaCents))}/yr in ${res.taxYear}).`;
+  }
+
+  // Ledger breakdown
+  el('bkOmv').textContent = formatEurFromCents(res.omvCents);
+  el('bkUnivLabel').textContent = res.categoryCode === 'E' ? 'Universal OMV reduction (Cat E: none)' : 'Universal OMV reduction (Cat A1–D)';
+  el('bkUniv').textContent = `−${formatEurFromCents(res.universalReliefCents)}`;
+  el('bkEvRow').hidden = res.categoryCode !== 'A1';
+  el('bkEvLabel').textContent = `EV-specific OMV relief (${res.taxYear})`;
+  el('bkEv').textContent = `−${formatEurFromCents(res.evReliefCents)}`;
+  el('bkAdjOmv').textContent = formatEurFromCents(res.adjustedOmvCents);
+  el('bkRateLabel').textContent = `BIK rate (${res.band.label})`;
+  el('bkRate').textContent = rateText;
+
+  el('bkProRataRow').hidden = res.partYear.isFullYear;
+  el('bkProRataLabel').textContent = `Part-year pro-rata (${res.partYear.activeDays} / ${res.partYear.yearDays} days)`;
+  el('bkProRata').textContent = formatEurFromCents(res.proRataBikCents);
+
+  el('bkContribRow').hidden = res.contribCents === 0;
+  el('bkContrib').textContent = `−${formatEurFromCents(res.appliedContribCents)}`;
+  el('bkTotal').textContent = annualStr;
+
+  // Rate matrix
+  el('matrixHeading').textContent = `Category ${res.categoryCode} Mileage Band Matrix (${res.taxYear})`;
+  const matrix = el('rateMatrix');
+  matrix.textContent = '';
+  for (let i = 0; i < MILEAGE_BANDS.length; i++) {
+    const band = MILEAGE_BANDS[i];
+    const rBps = res.rates[i];
+    const bandFullBik = Math.round((res.adjustedOmvCents * rBps) / 10000);
+    const bandProRata = res.partYear.isFullYear
+      ? bandFullBik
+      : Math.round((bandFullBik * res.partYear.activeDays) / res.partYear.yearDays);
+    const bandNet = Math.max(0, bandProRata - res.contribCents);
+
+    const cell = document.createElement('div');
+    cell.className = 'matrix-cell' + (i === res.band.id ? ' is-active' : '');
+    cell.setAttribute('role', 'row');
+    cell.innerHTML = `<span class="mc-band">${band.shortLabel}</span><strong class="mc-rate">${formatPctFromBps(rBps)}</strong><span class="mc-bik">${formatEurFromCents(bandNet)}</span>`;
+    matrix.appendChild(cell);
+  }
+
+  el('printMeta').textContent = `Tax Year ${res.taxYear} · OMV ${formatEurFromCents(res.omvCents)} · ${catLabel} · ${res.annualKm.toLocaleString('en-IE')} km/yr · ${LAW_META.authority}`;
+}
+
+function totalReliefNote(cat, year, maxRelief) {
+  if (cat === 'E') return 'No OMV reduction for Cat E';
+  if (cat === 'A1') return `Up to ${maxRelief} OMV relief (${year})`;
+  return `${maxRelief} universal OMV relief`;
+}
+
+function switchTab(tabId) {
+  const isCalc = tabId === 'tabCalc';
+  el('tabCalc').setAttribute('aria-selected', String(isCalc));
+  el('tabBreakdown').setAttribute('aria-selected', String(!isCalc));
+  el('panelCalc').classList.toggle('is-active', isCalc);
+  el('panelBreakdown').classList.toggle('is-active', !isCalc);
+}
+
+function setTaxYear(year) {
+  const prev = state.taxYear;
+  state.taxYear = year === 2025 ? 2025 : 2026;
+  if (state.availFrom.startsWith(`${prev}-`)) state.availFrom = `${state.taxYear}${state.availFrom.slice(4)}`;
+  if (state.availTo.startsWith(`${prev}-`)) state.availTo = `${state.taxYear}${state.availTo.slice(4)}`;
+  if (state.taxPreset === 'higher' || state.taxPreset === 'middle') {
+    state.prsiBps = state.taxYear === 2025 ? 410 : 435;
+  }
+  syncInputsFromState();
+  saveState();
+  render();
+}
+
+function applyPreset(omvEur, category, annualKm, label) {
+  state.omvEur = omvEur;
+  state.category = category;
+  state.annualKm = annualKm;
+  syncInputsFromState();
+  saveState();
+  render();
+  showToast(label);
+}
+
+function buildTextSummary() {
+  const res = calculateBik(state);
+  return [
+    `IE Company Car BIK (${res.taxYear})`,
+    `OMV: ${formatEurFromCents(res.omvCents)} | CO2: Cat ${res.categoryCode} (${res.category.range})`,
+    `Business mileage: ${res.annualKm.toLocaleString('en-IE')} km (${res.band.label})`,
+    `Adjusted OMV: ${formatEurFromCents(res.adjustedOmvCents)} | BIK Rate: ${formatPctFromBps(res.rateBps)}`,
+    `Taxable BIK: ${formatEurFromCents(res.annualBikCents)}/yr (${formatEurFromCents(res.monthlyBikCents)}/mo | ${formatEurFromCents(res.weeklyBikCents)}/wk)`,
+    res.combinedTaxBps > 0 ? `Est. Payroll Tax (${formatPctFromBps(res.combinedTaxBps)}): ${formatEurFromCents(res.estAnnualTaxCents)}/yr (${formatEurFromCents(res.estMonthlyTaxCents)}/mo)` : null,
+    `Source: Revenue Commissioners (Ireland) TDM Part 05-01-01b — local estimate only.`
+  ].filter(Boolean).join('\n');
+}
+
+async function copyText(text, okMsg, failMsg) {
+  if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+    try {
+      await navigator.clipboard.writeText(text);
+      showToast(okMsg);
+      return;
+    } catch {}
+  }
+  try {
+    const area = document.createElement('textarea');
+    area.value = text;
+    area.setAttribute('readonly', '');
+    area.style.position = 'fixed';
+    area.style.opacity = '0';
+    document.body.append(area);
+    area.select();
+    const ok = document.execCommand('copy');
+    area.remove();
+    showToast(ok ? okMsg : failMsg);
+  } catch {
+    showToast(failMsg);
+  }
+}
+
+function wireEvents() {
+  el('tabCalc').onclick = () => switchTab('tabCalc');
+  el('tabBreakdown').onclick = () => switchTab('tabBreakdown');
+
+  el('year2026').onclick = () => setTaxYear(2026);
+  el('year2025').onclick = () => setTaxYear(2025);
+
+  el('presetEv').onclick = () => applyPreset(52000, 'A1', 30000, 'Loaded EV example (€52k · Cat A1 · 30k km).');
+  el('presetPhev').onclick = () => applyPreset(48000, 'A', 22000, 'Loaded PHEV example (€48k · Cat A · 22k km).');
+  el('presetIce').onclick = () => applyPreset(42000, 'C', 18000, 'Loaded Petrol example (€42k · Cat C · 18k km).');
+
+  el('resetBtn').onclick = () => {
+    undoSnapshot = { ...state };
+    state = { ...DEFAULT_STATE(), omvEur: 0, annualKm: 0, contribEur: 0, partYear: false };
+    syncInputsFromState();
+    saveState();
+    render();
+    showToast(messages.en.resetDone, {
+      onUndo: () => {
+        if (!undoSnapshot) return;
+        state = { ...undoSnapshot };
+        undoSnapshot = null;
+        syncInputsFromState();
+        saveState();
+        render();
+        showToast(messages.en.restored);
+      }
+    });
+  };
+
+  el('omvInput').oninput = () => {
+    const val = Number(el('omvInput').value);
+    state.omvEur = Number.isFinite(val) && val >= 0 ? val : 0;
+    saveState();
+    render();
+  };
+
+  for (const id of CAT_IDS) {
+    const btn = el(id);
+    if (!btn) continue;
+    btn.onclick = () => {
+      state.category = btn.dataset.cat;
+      syncInputsFromState();
+      saveState();
+      render();
+    };
+  }
+
+  el('kmInput').oninput = () => {
+    const val = Math.max(0, Math.round(Number(el('kmInput').value) || 0));
+    state.annualKm = val;
+    el('kmSlider').value = String(Math.min(60000, val));
+    saveState();
+    render();
+  };
+
+  el('kmSlider').oninput = () => {
+    const val = Math.max(0, Math.round(Number(el('kmSlider').value) || 0));
+    state.annualKm = val;
+    el('kmInput').value = String(val);
+    saveState();
+    render();
+  };
+
+  for (const id of BAND_IDS) {
+    const btn = el(id);
+    btn.onclick = () => {
+      const km = Number(btn.dataset.km) || 0;
+      state.annualKm = km;
+      el('kmInput').value = String(km);
+      el('kmSlider').value = String(Math.min(60000, km));
+      saveState();
+      render();
+    };
+  }
+
+  el('partYearToggle').onchange = () => {
+    state.partYear = el('partYearToggle').checked;
+    el('partYearFields').hidden = !state.partYear;
+    saveState();
+    render();
+  };
+
+  el('availFrom').onchange = () => {
+    state.availFrom = el('availFrom').value || `${state.taxYear}-01-01`;
+    saveState();
+    render();
+  };
+
+  el('availTo').onchange = () => {
+    state.availTo = el('availTo').value || `${state.taxYear}-12-31`;
+    saveState();
+    render();
+  };
+
+  el('contribInput').oninput = () => {
+    const val = Number(el('contribInput').value);
+    state.contribEur = Number.isFinite(val) && val >= 0 ? val : 0;
+    saveState();
+    render();
+  };
+
+  const applyTaxPreset = presetKey => {
+    const p = TAX_PRESETS[presetKey];
+    if (!p) return;
+    state.taxPreset = presetKey;
+    state.itBps = p.itBps;
+    state.uscBps = p.uscBps;
+    state.prsiBps = presetKey === 'off' ? 0 : (state.taxYear === 2025 ? 410 : p.prsiBps);
+    syncInputsFromState();
+    saveState();
+    render();
+  };
+
+  el('taxHigher').onclick = () => applyTaxPreset('higher');
+  el('taxMiddle').onclick = () => applyTaxPreset('middle');
+  el('taxOff').onclick = () => applyTaxPreset('off');
+
+  const onCustomTaxChange = () => {
+    state.taxPreset = 'custom';
+    state.itBps = Number(el('itSelect').value) || 0;
+    state.uscBps = Number(el('uscSelect').value) || 0;
+    state.prsiBps = Number(el('prsiSelect').value) || 0;
+    syncInputsFromState();
+    saveState();
+    render();
+  };
+  el('itSelect').onchange = onCustomTaxChange;
+  el('uscSelect').onchange = onCustomTaxChange;
+  el('prsiSelect').onchange = onCustomTaxChange;
+
+  el('printBtn').onclick = () => window.print();
+  el('copySummaryBtn').onclick = () => copyText(buildTextSummary(), messages.en.summaryCopied, messages.en.copyFailed);
+
+  el('help').onclick = () => dialog.showModal();
+  el('close').onclick = () => dialog.close();
+
+  const shareBtn = el('share');
+  if (shareBtn) {
+    shareBtn.onclick = async () => {
+      const url = /^https?:$/.test(location.protocol) ? location.origin + location.pathname : '';
+      const title = document.title;
+      const summary = url ? `${title} — ${url}` : title;
+      if (typeof navigator.share === 'function') {
+        try {
+          await navigator.share(url ? { title, text: title, url } : { title, text: title });
+          return;
+        } catch (err) {
+          if (err && err.name === 'AbortError') return;
+        }
+      }
+      await copyText(summary, messages.en.shareCopied, messages.en.shareFailed);
+    };
+  }
+}
+
+initI18nAndMeta();
+syncInputsFromState();
+render();
+wireEvents();

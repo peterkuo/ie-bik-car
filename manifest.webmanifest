@@ -1,6 +1,6 @@
 {
-  "name": "ie-bik-car",
-  "short_name": "ie-bik-car",
+  "name": "IE Company Car BIK Calc",
+  "short_name": "IE Car BIK",
   "lang": "en",
   "start_url": "./",
   "scope": "./",

@@ -9,6 +9,7 @@ import { isAllowedPreviewFile } from './preview.mjs';
 import { validateDirectoryNames } from './directory-names.mjs';
 
 const { messages, detectLanguage } = createRequire(import.meta.url)('../locales.js');
+const calc = createRequire(import.meta.url)('../calc.js');
 const read = file => readFileSync(file,'utf8').replaceAll('\r\n','\n');
 
 test('manual update instructions require a visible update control', () => {
@@ -19,17 +20,18 @@ test('manual update instructions require a visible update control', () => {
   assert.doesNotMatch(read('offline.html'), /data-text="(?:updates|browserUpdates|downloadHelp)"/);
 });
 
-test('18 languages, complete labels and primary language fallback', () => {
-  assert.equal(Object.keys(messages).length,18);
-  for (const [lang, t] of Object.entries(messages)) {
-    assert.equal(detectLanguage([lang]),lang);
-    for (const field of Object.keys(messages.en)) assert.ok(t[field]?.trim(),lang+' '+field);
-    for (const [,field] of read('index.html').matchAll(/data-text="([^"]+)"/g)) assert.ok(t[field],field);
-  }
-  assert.equal(detectLanguage(['pl-PL','pt-BR']),'en');
-  assert.equal(detectLanguage(['zh-Hant-CN']),'zh-TW');
-  assert.equal(detectLanguage(['zh-Hans-HK']),'zh-CN');
-  assert.equal(detectLanguage([], 'fr-CA'),'fr');
+test('(A) IE region-locked Beta UI uses single-language en with safe fallback and hidden #language', () => {
+  assert.deepEqual(Object.keys(messages), ['en']);
+  const t = messages.en;
+  assert.equal(detectLanguage(['en-IE']), 'en');
+  assert.equal(detectLanguage(['zh-TW']), 'en');
+  assert.equal(detectLanguage([], 'fr-CA'), 'en');
+  for (const field of Object.keys(t)) assert.ok(t[field]?.trim(), 'en ' + field);
+  for (const [, field] of read('index.html').matchAll(/data-text="([^"]+)"/g)) assert.ok(t[field], field);
+  const page = read('index.html');
+  assert.match(page, /<html\b[^>]*data-region="IE"/);
+  assert.doesNotMatch(page.match(/<header\b[\s\S]*?<\/header>/i)?.[0] || '', /id="language"/);
+  assert.match(page, /id="language"[^>]*hidden/);
 });
 
 test('one portable file with same version and full license', () => {
@@ -60,7 +62,7 @@ test('one portable file with same version and full license', () => {
   assert.doesNotMatch(staticHtml, /google-site-verification/i);
   assert.doesNotMatch(html, /goatcounter/i);
   assert.match(html, /id="moreApps" href="https:\/\/peterkuo\.github\.io\/webApps\/" target="_blank" rel="noopener noreferrer"/);
-  assert.match(html, /id="feedback" href="https:\/\/peterkuo\.github\.io\/webApps\/feedback\/\?app=[^"&]+&amp;lang=en"/);
+  assert.match(html, /id="feedback" href="https:\/\/peterkuo\.github\.io\/webApps\/feedback\/\?app=[^"&]+(?:&amp;v=v\d{3,})?&amp;lang=en"/);
   const indexHtml = read('index.html');
   const fbVerMatch = /https:\/\/peterkuo\.github\.io\/webApps\/feedback\/\?[^"'<>]*?(?:\?|&amp;|&)v=(v\d{3,})/.exec(indexHtml);
   if (fbVerMatch) assert.equal(fbVerMatch[1], release, 'feedback ?v= must match version.js (R142)');
@@ -107,9 +109,12 @@ test('Help distinguishes browser and installed updates from fixed offline files'
     assert.ok(t.updates.includes(t.checkUpdate) && t.downloadHelp.includes('HTML'));
     assert.ok(t.updates && t.browserUpdates && t.updates !== t.browserUpdates && t.fixedVersion.includes('HTML'));
   }
-  assert.equal(messages['zh-TW'].checkUpdate,'檢查更新並安裝');
+  assert.equal(messages.en.checkUpdate, 'Check for updates and install');
   assert.match(page, /<dialog\b(?:(?!<\/dialog>)[\s\S])*id="update"/);
-  assert.match(messages['zh-TW'].fixedVersion, /即使連網也不會自動更新/);
+  if (messages['zh-TW']) {
+    assert.equal(messages['zh-TW'].checkUpdate,'檢查更新並安裝');
+    assert.match(messages['zh-TW'].fixedVersion, /即使連網也不會自動更新/);
+  }
 });
 
 test('a download keeps the blank HTML for the displayed release', async () => {
@@ -200,13 +205,10 @@ test('reserve extra space below the top inset', () => {
   assert.match(css, /--top-gap:\s*[1-9]\d*px/);
 });
 
-test('localized public directory names', t => {
+test('localized public directory names (all 18 languages)', () => {
   const names = JSON.parse(read('tools/directory-names.json'));
-  assert.deepEqual(Object.keys(names).sort(), Object.keys(messages).sort());
-  if (Object.values(names).every(name => name === '')) {
-    return t.skip('Starter only. Fill all 18 names in tools/directory-names.json before publishing.');
-  }
-  validateDirectoryNames(names);
+  assert.equal(Object.keys(names).length, 18);
+  validateDirectoryNames(names, 'ie-bik-car');
 });
 
 test('browser launches advance independently from installed windows, including offline retries',async()=>{
@@ -366,7 +368,72 @@ test('interactive controls with ids in index.html are wired in scripts', () => {
   for (const [, tag, id] of html.matchAll(/<(button|select|input)\b[^>]*\bid="([^"]+)"/gi)) {
     if (dialogFormCloseIds.has(id)) continue;
     const escaped = id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    const wired = new RegExp(`(['"\`#])${escaped}\\b`).test(scripts);
+    const wired = new RegExp(`(['"\`#])${escaped}\\b|\\bel\\(\\s*['"\`]${escaped}['"\`]\\s*\\)`).test(scripts);
     assert.ok(wired, `Orphan <${tag} id="${id}"> in index.html is never referenced by any script`);
   }
+});
+
+test('LAW_META, reviewDue UTC check, and Ireland BIK integer-cents calculations', () => {
+  assert.equal(calc.LAW_META.region, 'IE');
+  assert.equal(calc.LAW_META.taxYear, '2025-2026');
+  assert.ok(calc.LAW_META.authority.includes('Revenue'));
+  assert.match(calc.LAW_META.officialUrl, /^https:\/\/www\.revenue\.ie\//);
+
+  assert.equal(calc.isLawReviewDue(new Date(Date.UTC(2026, 11, 31))), false);
+  assert.equal(calc.isLawReviewDue(new Date(Date.UTC(2027, 0, 1))), true);
+
+  // 2026 EV Category A1: €52,000 OMV, 30,000 km -> €30k relief -> €22k * 12% = €2,640.00
+  const ev2026 = calc.calculateBik({ taxYear: 2026, omvEur: 52000, category: 'A1', annualKm: 30000, itBps: 4000, uscBps: 800, prsiBps: 435 });
+  assert.equal(ev2026.universalReliefCents, 1000000);
+  assert.equal(ev2026.evReliefCents, 2000000);
+  assert.equal(ev2026.adjustedOmvCents, 2200000);
+  assert.equal(ev2026.rateBps, 1200);
+  assert.equal(ev2026.annualBikCents, 264000);
+  assert.equal(ev2026.monthlyBikCents, 22000);
+  assert.equal(ev2026.estAnnualTaxCents, 138204);
+  assert.equal(ev2026.universalReliefCents + ev2026.evReliefCents + ev2026.adjustedOmvCents, ev2026.omvCents);
+
+  // 2025 EV: €52,000 OMV, 30,000 km -> €45k relief -> €7k * 18% = €1,260.00
+  const ev2025 = calc.calculateBik({ taxYear: 2025, omvEur: 52000, category: 'A1', annualKm: 30000 });
+  assert.equal(ev2025.universalReliefCents, 1000000);
+  assert.equal(ev2025.evReliefCents, 3500000);
+  assert.equal(ev2025.adjustedOmvCents, 700000);
+  assert.equal(ev2025.rateBps, 1800);
+  assert.equal(ev2025.annualBikCents, 126000);
+
+  // Zero floor conservation for lower-priced EV (€25,000)
+  const cheapEv = calc.calculateBik({ taxYear: 2026, omvEur: 25000, category: 'A1', annualKm: 10000 });
+  assert.equal(cheapEv.adjustedOmvCents, 0);
+  assert.equal(cheapEv.annualBikCents, 0);
+  assert.equal(cheapEv.universalReliefCents + cheapEv.evReliefCents + cheapEv.adjustedOmvCents, cheapEv.omvCents);
+
+  // Category E: no OMV reduction
+  const catE = calc.calculateBik({ taxYear: 2026, omvEur: 45000, category: 'E', annualKm: 0 });
+  assert.equal(catE.totalReliefCents, 0);
+  assert.equal(catE.rateBps, 3750);
+  assert.equal(catE.annualBikCents, 1687500);
+
+  // Mileage boundaries
+  assert.equal(calc.findMileageBand(26000).id, 0);
+  assert.equal(calc.findMileageBand(26001).id, 1);
+  assert.equal(calc.findMileageBand(39000).id, 1);
+  assert.equal(calc.findMileageBand(39001).id, 2);
+  assert.equal(calc.findMileageBand(48000).id, 2);
+  assert.equal(calc.findMileageBand(48001).id, 3);
+
+  // Part-year UTC day pro-rata & employee contribution cap
+  const part = calc.calculateBik({
+    taxYear: 2026, omvEur: 52000, category: 'A1', annualKm: 30000,
+    partYear: true, availableFrom: '2026-07-01', availableTo: '2026-12-31', contribEur: 500
+  });
+  assert.equal(part.partYear.activeDays, 184);
+  assert.equal(part.partYear.yearDays, 365);
+  assert.equal(part.proRataBikCents, Math.round((264000 * 184) / 365));
+  assert.equal(part.annualBikCents, part.proRataBikCents - 50000);
+
+  const overContrib = calc.calculateBik({
+    taxYear: 2026, omvEur: 52000, category: 'A1', annualKm: 30000, contribEur: 99999
+  });
+  assert.equal(overContrib.annualBikCents, 0);
+  assert.equal(overContrib.appliedContribCents, overContrib.proRataBikCents);
 });

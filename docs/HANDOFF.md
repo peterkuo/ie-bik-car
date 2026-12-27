@@ -1,41 +1,51 @@
 # ie-bik-car 接手紀錄
 
-## 施工前查核與適用條件
+## 專案定位與地區分類
 
-- 記錄查核日期、規範摘要、上次差異、適用要求及驗收證據。確認主要裝置、必要硬體、公開範圍、行動輸入、高頻手持、實物參考、Siri、多份安裝及啟動設定。
-- 逐項區分不適用、核准特例、暫緩、未驗收。記錄要求編號、原因、核准依據、限制、替代驗收與重新檢討時機。
+- **Slug**：`ie-bik-car`
+- **顯示名稱**：`IE Company Car BIK Calc`（中文：`愛爾蘭公司車 BIK 福利稅`）
+- **地區分類**：**(A) 類硬法規／硬格式地區限定 App**，`data-region="IE"`（Ireland），依據愛爾蘭稅務局 Revenue Commissioners TDM Part 05-01-01b（2025–2026 稅務年度）。
+- **版本狀態**：`v001 · Beta`（單語 `[en]` Beta 豁免，隱藏 `#language`；摘 `Beta` 轉正前須補齊全 18 語 UI 與通過 `PERSONA-QA.md`）。
 
-## 預覽編號
+## 預覽與發布狀態
 
-使用 node tools/prepare-preview.mjs 預先編號並重建離線檔，記錄正式版與本輪預覽號。反覆預覽、提交、重試及發布均沿用本輪號碼。
+- **目前進度**：已完成實作、硬防線全綠與評審團 2.1 第二輪複驗通過，並已乾淨本機 `git commit`（`main`）。
+- **GH 發布交接**：**待 GH 發布員統一建倉、推送、啟用 Pages 與投遞 `directory-queue`**（依 `R162` / `R181` 單線解耦原則，本對話未執行 `gh repo create` 或 `git push`）。
+- **預覽與正式站統計**：`v001` 首發，`history/index.json` 為空陣列；GoatCounter 僅在正式站 `/ie-bik-car/` 線上頂層頁面統計瀏覽，私人輸入與本機預覽零上傳。
 
-## 歷史版本
+## 驗收紀錄（2026-12-27）
 
-- 「？」→「歷史版本」按需讀取 history/index.json。先列最近三個較舊版本，可展開全部。開啟另分頁並只傳語言，下載相同的固定 HTML。各版本儲存鍵分開，不替換目前頁面或安裝版本，不快取整套歷史檔。
-- 發布前確認前次遠端提交對應成功發布的版本。tools/publish.mjs 在確認預覽號後以 tools/history.mjs 擷取該提交的 offline.html、版號與原始授權。首版空清單，往後只補缺版。回補前逐版核對推送或部署紀錄、授權及儲存方式。重大風險版列入 tools/blocked-versions.json，移除索引項目和對應檔案並驗證。
+| 檢查項目 | 結果 | 備註 |
+| --- | --- | --- |
+| `node tools/prepare-preview.mjs` | `Preview v001` | 同步 `offline.html` 與 `#feedback` 版號 |
+| `node --test tools/verify.mjs` | **20/20 PASS** | 含 `LAW_META`、UTC `reviewDue`、2025/2026 EV 減免、整數分守恆、里程邊界與 18 語 `directory-names.json` |
+| `stability-lint.mjs . --strict` | **0 error / 0 warn** | 通過 R105 (`@media screen`)、R110 (`#moreApps`)、R053、R127、R130 (`LAW_META`)、R170、R195 |
+| `stability-smoke.mjs ie-bik-car` | **8/8 gates PASS** | 雙端無溢位／無疊蓋／無遮擋、壞 storage 自癒、斷網可用（`R115` 禁下載） |
+| **評審團 2.1（Round 2）** | **94 / 100（零 P0 / 零 P1）** | R1 為 88 分（修繕 `#mobileSummaryStrip` 層疊順序、桌機右欄 `shRatio=1.00` 一屏收盡、`#resetBtn` 44px 熱區）；R2 實測桌機 `shRatio=1.00`、手機 Tab1 `1.05` / Tab2 `1.12`、手機頂列 `44px` |
 
-## 正式站瀏覽統計
+### 評審團 2.1 P2 後續打磨建議（轉正時順手處理）
+1. 手機 `390×844` 下 `.brand` 因標題較寬將 `v001 · Beta by TaiOne` 折行，列高仍為 `44px`；轉正時可評估精簡短標。
+2. `2025 (Prior)` 模式下 `#msRateBadge` 與 `#matrixHeading` 可一併同步顯示 `Cat A (0 g/km EV)` 與 `#resultEyebrow` 一致。
 
-- 使用 taione 的 GoatCounter，限定正式站 /ie-bik-car/ 及其 index.html。線上頂層頁面可見時只計一次，僅傳固定路徑、固定標題及隨機防快取值。不載入第三方統計腳本。此設定取代先前統計相關紀錄，搜尋驗證維持原狀。
-- 執行 node --test tools/verify.mjs 檢查私人參數隔離及離線、預覽、其他路徑不計數。發布時另核對正式請求，後台收件須獨立確認。
+## 公開清單 18 語系名稱與一句話簡介草稿（R040）
 
-## 共用測試清單
-
-依 webapp-kit 的 publishing.md 把 ie-bik-car 登記到所有 App 共用的 webApps.html。測試及發布後刷新該列，確認 Local 和 GitHub Pages 連結及版本。此處記錄是否已同步，私人網路位址只留在本機。
-
-## GitHub 公開目錄與頂端驗收
-
-- 填妥並核對 tools/directory-names.json 的 18 語系當地名稱，繁簡中文均須含中文。記錄各語系顯示與搜尋驗收。發布後記錄自動登錄結果、正式連結、目錄版號與 README 來源連結。只登錄公開網站，清單本身不自列。
-- 記錄重要控制項相對安全區的額外間距、手機和平板直橫向瀏覽器與主畫面頂端清晰度。分開記錄模擬與實機結果。
-
-## 專案狀態
-
-- 依 design.md 記錄螢幕鍵盤遮擋與捲動的實機結果、模擬結果及待測項目。以電腦和實體鍵盤為主時，記錄另行確認的行動輸入範圍。
-
-- 擬真工具記錄參考來源、機型與使用場景，分開記錄實物行為、經確認的數位延伸、調整原因及待討論事項。
-
-- 初始狀態為本機計數器示範。接下來實作真正的產品、各語系、正式圖示、功能測試與公開說明。
-- 執行指令見 README.md。主畫面圖示由 tools/icons.mjs 首次產生，後續切勿覆蓋自訂圖示。offline.html 由建置工具產生，須與來源一起提交。
-- GitHub 擁有者、可見性、Pages 網址、英文 About、SEO、網站地圖、GoatCounter、Google 驗證均待該產品確認。不要沿用其他網站的帳號、憑證或驗證碼。
-- 記錄使用者決策、共用規則變更、已執行的自動測試、模擬、實機驗證與待辦。依已確認的裝置與功能範圍驗收 iOS、iPadOS、Android、桌面、主畫面啟動、單檔下載及斷網重開。
-- 分別記錄瀏覽器每次開啟自動查版、獨立安裝版問號手動更新、快取隔離、單檔不更新、離線、失敗回復和各語系說明的驗收結果。不可在使用中強制重載。
+| 語系 | 簡短在地名稱（`tools/directory-names.json`） | 一句話自然簡介草稿（R040） |
+| --- | --- | --- |
+| `en` | Ireland Company Car BIK Calc | Calculate Irish company car Benefit-in-Kind (BIK) tax for 2025–2026 by OMV, CO2 band, business mileage, and EV relief. |
+| `zh-TW` | 愛爾蘭公司車 BIK 福利稅 | 試算愛爾蘭 2025–2026 年公司車 BIK 福利稅，依 OMV、CO2 級距、商務里程與電動車減免計算應稅額與薪資稅負。 |
+| `zh-CN` | 爱尔兰公司车 BIK 福利税 | 试算爱尔兰 2025–2026 年公司车 BIK 福利税，按 OMV、CO2 档位、商务里程与电动车减免计算应税额与代扣税预估。 |
+| `ja` | アイルランド社用車 BIK 税額計算 | アイルランドの 2025–2026 年度社用車 BIK 課税額を OMV・CO2 区分・業務走行距離・EV 控除から試算します。 |
+| `ko` | 아일랜드 법인차 BIK 세금 계산기 | 2025–2026년 아일랜드 법인차 BIK 현물급여 과세액을 OMV·CO2 등급·업무 주행거리·EV 공제 기준으로 계산합니다. |
+| `es` | Calculadora BIK coche empresa (Irlanda) | Calcula el impuesto BIK de coche de empresa en Irlanda (2025–2026) según OMV, tramo CO2, kilometraje laboral y alivio EV. |
+| `pt` | Calculadora BIK carro empresa (Irlanda) | Calcule o imposto BIK de carro da empresa na Irlanda (2025–2026) por OMV, faixa de CO2, quilometragem e alívio para EV. |
+| `fr` | Calcul BIK voiture de fonction (Irlande) | Calculez l’avantage en nature (BIK) d’une voiture de fonction en Irlande (2025–2026) selon OMV, CO2, kilométrage pro et bonus VE. |
+| `de` | Irland Firmenwagen BIK-Rechner | Berechnet den irischen Firmenwagen-BIK (2025–2026) nach OMV, CO2-Klasse, Dienstkilometern und E-Auto-Freibetrag. |
+| `it` | Calcolo BIK auto aziendale (Irlanda) | Calcola il benefit aziendale auto (BIK) in Irlanda per il 2025–2026 per OMV, fascia CO2, chilometri lavorativi e sgravio EV. |
+| `ru` | Расчёт BIK служебного авто (Ирландия) | Расчёт налога BIK на служебный автомобиль в Ирландии (2025–2026) по OMV, классу CO2, деловому пробегу и льготе для EV. |
+| `tr` | İrlanda Şirket Aracı BIK Hesaplayıcı | İrlanda 2025–2026 şirket aracı BIK vergisini OMV, CO2 sınıfı, iş kilometresi ve elektrikli araç indirimiyle hesaplar. |
+| `ar` | حاسبة ضريبة سيارة العمل BIK (أيرلندا) | احسب ضريبة المزايا العينية لسيارات العمل في أيرلندا (2025–2026) حسب القيمة السوقية وانبعاثات CO2 ومسافة العمل وإعفاء السيارات الكهربائية. |
+| `hi` | आयरलैंड कंपनी कार BIK टैक्स कैलकुलेटर | आयरलैंड (2025–2026) के लिए OMV, CO2 श्रेणी, व्यावसायिक माइलेज और EV छूट के अनुसार कंपनी कार BIK टैक्स की गणना करें। |
+| `bn` | আয়ারল্যান্ড কোম্পানি কার BIK ট্যাক্স | আয়ারল্যান্ডের ২০২৫–২০২৬ অর্থবছরের OMV, CO2 শ্রেণি, ব্যবসায়িক মাইলেজ ও EV ছাড় অনুযায়ী কোম্পানি গাড়ির BIK কর হিসাব করুন। |
+| `id` | Kalkulator Pajak Mobil Dinas BIK Irlandia | Hitung pajak BIK mobil dinas di Irlandia (2025–2026) berdasarkan OMV, kategori CO2, jarak tempuh dinas, dan insentif EV. |
+| `vi` | Tính thuế BIK xe công ty (Ireland) | Tính thuế phúc lợi xe công ty (BIK) tại Ireland giai đoạn 2025–2026 theo OMV, mức CO2, số km công tác và ưu đãi xe điện. |
+| `th` | คำนวณภาษีรถบริษัท BIK ไอร์แลนด์ | คำนวณภาษีสวัสดิการรถบริษัท (BIK) ของไอร์แลนด์ปี 2025–2026 ตามมูลค่า OMV ระดับ CO2 ระยะทางธุรกิจ และส่วนลดรถ EV |
