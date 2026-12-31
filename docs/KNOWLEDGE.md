@@ -1,6 +1,6 @@
 # ie-bik-car 專案知識庫
 
-> 最後壓縮日期：2026-12-27
+> 最後壓縮日期：2027-01-01
 > 本檔為 `ie-bik-car` 專案專屬知識（純標準 Markdown、隨專案 Git 保存，換任何 AI 皆可無痛接手；壓縮後建議 ≤ 150 行，不抄錄全域共通規範）。完整規則見 `../webapp-kit/docs/KNOWLEDGE.md`。
 
 ## ⚠️ 待裁決衝突／待確認是否過時
@@ -33,7 +33,13 @@
 ### 關鍵決策（為何這樣做）
 - `2026-12-27`｜無個資試算開箱即載入 €52k EV 範例｜無涉 PPSN／姓名／IBAN 等個資，預設載入 €52,000 EV / 30,000 km 範例讓首屏 0 步即見價值，並提供 PHEV、Petrol 快選與帶 Undo Toast 的 Reset。
 
+- `2027-01-01`｜`calculator-kit` 同位取代與 `reviewDue` 保留策略｜`ie-bik-car` 自 `v002` 起改由 `tools/calculator-kit/descriptor.json` 編譯之單引擎（`calc-kit.js` + `calc-descriptor.js`）驅動，`calc.js` 僅作薄型相容轉接器，保留原儲存鍵 `ie-bik-car.state.v1` 與 `LAW_META.reviewDue = "2027-01-01"`（不因架構換代順延至 `LAW-SPEC.md` 所列 `2027-01-15`，待跨年法規更新任務另行覆核）。
+- `2027-01-01`｜R254 草稿撤回與空白重置兼顧｜使用者在 UI 輸入負數、超上限或非整數里程時保留原輸入供修正並撤回結果（顯示 `—`、停用列印／複製），不將非法草稿寫入 `ie-bik-car.state.v1` 以確保回退舊版無損；清空輸入框則記為 `'0'`（Reset 親切顯示 `€0.00`）。
+
 ### 踩坑與解法（防重踩）
+- `2027-01-01`｜清空輸入框若將草稿設為 `null` 會誤用舊 `state` 值｜在 `omvInput`／`kmInput`／`contribInput` 的 `oninput` 中，空白必須先設為 `'0'` 算完並寫回 `state` 後才清為 `null`，否則畫面清空但結果卡仍顯示舊金額。
+- `2027-01-01`｜R202 `stability-lint --strict` 抓到 `@media screen` 限定 `[hidden]`｜改為全域 `[hidden] { display: none !important; }` 並於 `@media print` 頂端雙保險保留，避免列印時外洩已隱藏之警示條或選填列。
+- `2027-01-01`｜`IE-BIK-CAR-P2-001` 滑桿上限與步幅｜將 `kmInput` / `kmSlider` 改為 `max="200000"`、`step="1"`，同步 `app.js` `Math.min(200000, ...)`，確保 `26001`／`39001`／`48001` 等跨級距端點可精確拖拉對齊。
 - `2026-12-27`｜CSS `@media (min-width: 860px)` 覆寫 `.mobile-summary` 順序｜基礎規則 `.mobile-summary { display: flex }` 若寫在 `@media (min-width: 860px)` 之後會把桌機隱藏規則蓋掉導致雙結果卡重複。將 `.mobile-summary` 基礎規則移到 `@media (min-width: 860px)` 之前即根治。
 - `2026-12-27`｜`verify.mjs` 靜態檢查 `el(id)` 寫法｜以動態字串組合 `el('band' + i + 'Btn')` 會觸發孤兒控制項檢查，改以字面量陣列 `CAT_IDS` / `BAND_IDS` 遍歷即可通過靜態掃描。
 

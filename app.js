@@ -21,6 +21,7 @@ const DEFAULT_STATE = () => ({
 });
 
 let state = loadState();
+let inputDraft = { omvRaw: null, kmRaw: null, contribRaw: null, badField: null };
 let undoSnapshot = null;
 let toastTimer = 0;
 
@@ -138,10 +139,16 @@ function syncInputsFromState() {
   el('year2025').classList.toggle('is-selected', state.taxYear === 2025);
   el('year2025').setAttribute('aria-pressed', String(state.taxYear === 2025));
 
-  el('omvInput').value = state.omvEur === 0 ? '' : String(state.omvEur);
-  el('kmInput').value = String(state.annualKm);
-  el('kmSlider').value = String(Math.min(60000, state.annualKm));
-  el('contribInput').value = state.contribEur === 0 ? '' : String(state.contribEur);
+  if (inputDraft.omvRaw === null && inputDraft.badField !== 'omvEur') {
+    el('omvInput').value = state.omvEur === 0 ? '' : String(state.omvEur);
+  }
+  if (inputDraft.kmRaw === null && inputDraft.badField !== 'annualKm') {
+    el('kmInput').value = String(state.annualKm);
+  }
+  el('kmSlider').value = String(Math.min(200000, state.annualKm));
+  if (inputDraft.contribRaw === null && inputDraft.badField !== 'contribEur') {
+    el('contribInput').value = state.contribEur === 0 ? '' : String(state.contribEur);
+  }
 
   for (const id of CAT_IDS) {
     const btn = el(id);
@@ -175,14 +182,78 @@ function syncInputsFromState() {
   el('customTaxGrid').hidden = state.taxPreset === 'off';
 }
 
-function render() {
-  const res = calculateBik(state);
-  const altYear = state.taxYear === 2026 ? 2025 : 2026;
-  const altRes = calculateBik({ ...state, taxYear: altYear });
+function getEvalPayload(overrideTaxYear) {
+  return {
+    ...state,
+    taxYear: overrideTaxYear ?? state.taxYear,
+    omvEur: inputDraft.badField === 'omvEur' ? 'invalid' : (inputDraft.omvRaw !== null ? inputDraft.omvRaw : state.omvEur),
+    annualKm: inputDraft.badField === 'annualKm' ? 'invalid' : (inputDraft.kmRaw !== null ? inputDraft.kmRaw : state.annualKm),
+    contribEur: inputDraft.badField === 'contribEur' ? 'invalid' : (inputDraft.contribRaw !== null ? inputDraft.contribRaw : state.contribEur),
+    availableFrom: state.availFrom,
+    availableTo: state.availTo,
+    includeMatrix: true
+  };
+}
 
+function clearDrafts() {
+  inputDraft = { omvRaw: null, kmRaw: null, contribRaw: null, badField: null };
+}
+
+function invalidMessageFor(res) {
+  if (res.errorField === 'omvEur') return 'Invalid OMV — enter €0 to €1,000,000 (max 2 decimals).';
+  if (res.errorField === 'annualKm') return 'Invalid mileage — enter a whole number from 0 to 200,000 km.';
+  if (res.errorField === 'contribEur') return 'Invalid contribution — enter €0 to €1,000,000 (max 2 decimals).';
+  return 'Check highlighted input values to calculate BIK.';
+}
+
+function render() {
+  const res = calculateBik(getEvalPayload());
+  const altYear = state.taxYear === 2026 ? 2025 : 2026;
   const { universalCapCents, evCapCents } = getOmvReductionCaps(state.taxYear, state.category);
   const maxRelief = formatEurFromCents(universalCapCents + evCapCents);
   el('co2ReliefNote').textContent = totalReliefNote(state.category, state.taxYear, maxRelief);
+
+  const shortCatLabel = state.taxYear === 2025 && state.category === 'A1' ? 'Cat A (0 g/km EV)' : `Cat ${state.category}`;
+  const catLabel = state.taxYear === 2025 && state.category === 'A1'
+    ? 'Cat A (0 g/km EV)'
+    : `Cat ${state.category} (${CO2_CATEGORIES[state.category].range})`;
+
+  if (!res.ok) {
+    el('kmBandTag').textContent = 'Check input';
+    for (let i = 0; i < BAND_IDS.length; i++) el(BAND_IDS[i]).classList.remove('is-selected');
+    el('activeDaysNote').textContent = `${res.partYear.activeDays} / ${res.partYear.yearDays} days (${res.partYear.clampedFrom} to ${res.partYear.clampedTo})`;
+    el('resultEyebrow').textContent = `${state.taxYear} Revenue BIK · ${catLabel} · Input required`;
+    el('annualBikValue').textContent = '—';
+    el('monthlyBikValue').textContent = '—';
+    el('weeklyBikValue').textContent = '—';
+    el('msAnnualBik').textContent = '—';
+    el('msMonthlyBik').textContent = '—/mo';
+    el('msRateBadge').textContent = shortCatLabel;
+    el('payrollBox').hidden = true;
+    const cliffEl = el('cliffHint');
+    cliffEl.className = 'insight-bar';
+    cliffEl.textContent = invalidMessageFor(res);
+    el('yearCompareHint').textContent = 'Result withheld until input is valid.';
+    el('bkOmv').textContent = '—';
+    el('bkUniv').textContent = '—';
+    el('bkEv').textContent = '—';
+    el('bkAdjOmv').textContent = '—';
+    el('bkRate').textContent = '—';
+    el('bkProRata').textContent = '—';
+    el('bkContrib').textContent = '—';
+    el('bkTotal').textContent = '—';
+    el('matrixHeading').textContent = `${shortCatLabel} Mileage Band Matrix (${state.taxYear})`;
+    el('rateMatrix').textContent = '';
+    el('printBtn').disabled = true;
+    el('copySummaryBtn').disabled = true;
+    el('printMeta').textContent = '';
+    return;
+  }
+
+  el('printBtn').disabled = false;
+  el('copySummaryBtn').disabled = false;
+
+  const altRes = calculateBik(getEvalPayload(altYear));
   el('kmBandTag').textContent = `Band ${res.band.id + 1}: ${res.band.label}`;
 
   for (let i = 0; i < BAND_IDS.length; i++) {
@@ -195,7 +266,6 @@ function render() {
   el('optionsBadge').textContent = `${yrBadge} · ${taxBadge}`;
 
   const rateText = formatPctFromBps(res.rateBps);
-  const catLabel = state.taxYear === 2025 && res.categoryCode === 'A1' ? 'Cat A (0 g/km EV)' : `Cat ${res.categoryCode} (${res.category.range})`;
   el('resultEyebrow').textContent = `${res.taxYear} Revenue BIK · ${catLabel} · ${rateText} Rate`;
 
   const annualStr = formatEurFromCents(res.annualBikCents);
@@ -208,7 +278,7 @@ function render() {
 
   el('msAnnualBik').textContent = annualStr;
   el('msMonthlyBik').textContent = `${monthlyStr}/mo`;
-  el('msRateBadge').textContent = `${rateText} · Cat ${res.categoryCode}`;
+  el('msRateBadge').textContent = `${rateText} · ${shortCatLabel}`;
 
   const payrollBox = el('payrollBox');
   if (res.combinedTaxBps > 0) {
@@ -235,13 +305,17 @@ function render() {
     cliffEl.textContent = `Lowest mileage tier reached (${rateText} at 48,001+ km permanent threshold).`;
   }
 
-  const deltaCents = res.annualBikCents - altRes.annualBikCents;
   const cmpEl = el('yearCompareHint');
-  if (deltaCents === 0) {
-    cmpEl.textContent = `${altYear} comparison: identical ${formatEurFromCents(altRes.annualBikCents)}/yr BIK.`;
+  if (altRes.ok) {
+    const deltaCents = res.annualBikCents - altRes.annualBikCents;
+    if (deltaCents === 0) {
+      cmpEl.textContent = `${altYear} comparison: identical ${formatEurFromCents(altRes.annualBikCents)}/yr BIK.`;
+    } else {
+      const sign = deltaCents > 0 ? '+' : '−';
+      cmpEl.textContent = `vs ${altYear}: ${formatEurFromCents(altRes.annualBikCents)}/yr (${sign}${formatEurFromCents(Math.abs(deltaCents))}/yr in ${res.taxYear}).`;
+    }
   } else {
-    const sign = deltaCents > 0 ? '+' : '−';
-    cmpEl.textContent = `vs ${altYear}: ${formatEurFromCents(altRes.annualBikCents)}/yr (${sign}${formatEurFromCents(Math.abs(deltaCents))}/yr in ${res.taxYear}).`;
+    cmpEl.textContent = '';
   }
 
   // Ledger breakdown
@@ -263,23 +337,15 @@ function render() {
   el('bkContrib').textContent = `−${formatEurFromCents(res.appliedContribCents)}`;
   el('bkTotal').textContent = annualStr;
 
-  // Rate matrix
-  el('matrixHeading').textContent = `Category ${res.categoryCode} Mileage Band Matrix (${res.taxYear})`;
+  // Rate matrix (single-engine: values come directly from CalculatorKit DAG evaluations)
+  el('matrixHeading').textContent = `${res.taxYear === 2025 && res.categoryCode === 'A1' ? 'Cat A (0 g/km EV)' : 'Category ' + res.categoryCode} Mileage Band Matrix (${res.taxYear})`;
   const matrix = el('rateMatrix');
   matrix.textContent = '';
-  for (let i = 0; i < MILEAGE_BANDS.length; i++) {
-    const band = MILEAGE_BANDS[i];
-    const rBps = res.rates[i];
-    const bandFullBik = Math.round((res.adjustedOmvCents * rBps) / 10000);
-    const bandProRata = res.partYear.isFullYear
-      ? bandFullBik
-      : Math.round((bandFullBik * res.partYear.activeDays) / res.partYear.yearDays);
-    const bandNet = Math.max(0, bandProRata - res.contribCents);
-
+  for (const row of res.matrixRows) {
     const cell = document.createElement('div');
-    cell.className = 'matrix-cell' + (i === res.band.id ? ' is-active' : '');
+    cell.className = 'matrix-cell' + (row.bandId === res.band.id ? ' is-active' : '');
     cell.setAttribute('role', 'row');
-    cell.innerHTML = `<span class="mc-band">${band.shortLabel}</span><strong class="mc-rate">${formatPctFromBps(rBps)}</strong><span class="mc-bik">${formatEurFromCents(bandNet)}</span>`;
+    cell.innerHTML = `<span class="mc-band">${row.shortLabel}</span><strong class="mc-rate">${formatPctFromBps(row.rateBps)}</strong><span class="mc-bik">${formatEurFromCents(row.annualBikCents)}</span>`;
     matrix.appendChild(cell);
   }
 
@@ -314,6 +380,7 @@ function setTaxYear(year) {
 }
 
 function applyPreset(omvEur, category, annualKm, label) {
+  clearDrafts();
   state.omvEur = omvEur;
   state.category = category;
   state.annualKm = annualKm;
@@ -324,7 +391,8 @@ function applyPreset(omvEur, category, annualKm, label) {
 }
 
 function buildTextSummary() {
-  const res = calculateBik(state);
+  const res = calculateBik(getEvalPayload());
+  if (!res.ok) return '';
   return [
     `IE Company Car BIK (${res.taxYear})`,
     `OMV: ${formatEurFromCents(res.omvCents)} | CO2: Cat ${res.categoryCode} (${res.category.range})`,
@@ -373,6 +441,7 @@ function wireEvents() {
 
   el('resetBtn').onclick = () => {
     undoSnapshot = { ...state };
+    clearDrafts();
     state = { ...DEFAULT_STATE(), omvEur: 0, annualKm: 0, contribEur: 0, partYear: false };
     syncInputsFromState();
     saveState();
@@ -380,6 +449,7 @@ function wireEvents() {
     showToast(messages.en.resetDone, {
       onUndo: () => {
         if (!undoSnapshot) return;
+        clearDrafts();
         state = { ...undoSnapshot };
         undoSnapshot = null;
         syncInputsFromState();
@@ -391,9 +461,21 @@ function wireEvents() {
   };
 
   el('omvInput').oninput = () => {
-    const val = Number(el('omvInput').value);
-    state.omvEur = Number.isFinite(val) && val >= 0 ? val : 0;
-    saveState();
+    const inp = el('omvInput');
+    if (inp.validity?.badInput) {
+      inputDraft.badField = 'omvEur';
+      render();
+      return;
+    }
+    if (inputDraft.badField === 'omvEur') inputDraft.badField = null;
+    const raw = inp.value.trim();
+    inputDraft.omvRaw = raw === '' ? '0' : raw;
+    const check = calculateBik(getEvalPayload());
+    if (check.ok) {
+      state.omvEur = check.omvCents / 100;
+      if (raw === '') inputDraft.omvRaw = null;
+      saveState();
+    }
     render();
   };
 
@@ -409,14 +491,28 @@ function wireEvents() {
   }
 
   el('kmInput').oninput = () => {
-    const val = Math.max(0, Math.round(Number(el('kmInput').value) || 0));
-    state.annualKm = val;
-    el('kmSlider').value = String(Math.min(60000, val));
-    saveState();
+    const inp = el('kmInput');
+    if (inp.validity?.badInput) {
+      inputDraft.badField = 'annualKm';
+      render();
+      return;
+    }
+    if (inputDraft.badField === 'annualKm') inputDraft.badField = null;
+    const raw = inp.value.trim();
+    inputDraft.kmRaw = raw === '' ? '0' : raw;
+    const check = calculateBik(getEvalPayload());
+    if (check.ok) {
+      state.annualKm = check.annualKm;
+      el('kmSlider').value = String(Math.min(200000, check.annualKm));
+      if (raw === '') inputDraft.kmRaw = null;
+      saveState();
+    }
     render();
   };
 
   el('kmSlider').oninput = () => {
+    if (inputDraft.badField === 'annualKm') inputDraft.badField = null;
+    inputDraft.kmRaw = null;
     const val = Math.max(0, Math.round(Number(el('kmSlider').value) || 0));
     state.annualKm = val;
     el('kmInput').value = String(val);
@@ -427,10 +523,12 @@ function wireEvents() {
   for (const id of BAND_IDS) {
     const btn = el(id);
     btn.onclick = () => {
+      if (inputDraft.badField === 'annualKm') inputDraft.badField = null;
+      inputDraft.kmRaw = null;
       const km = Number(btn.dataset.km) || 0;
       state.annualKm = km;
       el('kmInput').value = String(km);
-      el('kmSlider').value = String(Math.min(60000, km));
+      el('kmSlider').value = String(Math.min(200000, km));
       saveState();
       render();
     };
@@ -456,9 +554,21 @@ function wireEvents() {
   };
 
   el('contribInput').oninput = () => {
-    const val = Number(el('contribInput').value);
-    state.contribEur = Number.isFinite(val) && val >= 0 ? val : 0;
-    saveState();
+    const inp = el('contribInput');
+    if (inp.validity?.badInput) {
+      inputDraft.badField = 'contribEur';
+      render();
+      return;
+    }
+    if (inputDraft.badField === 'contribEur') inputDraft.badField = null;
+    const raw = inp.value.trim();
+    inputDraft.contribRaw = raw === '' ? '0' : raw;
+    const check = calculateBik(getEvalPayload());
+    if (check.ok) {
+      state.contribEur = check.contribCents / 100;
+      if (raw === '') inputDraft.contribRaw = null;
+      saveState();
+    }
     render();
   };
 
@@ -491,8 +601,15 @@ function wireEvents() {
   el('uscSelect').onchange = onCustomTaxChange;
   el('prsiSelect').onchange = onCustomTaxChange;
 
-  el('printBtn').onclick = () => window.print();
-  el('copySummaryBtn').onclick = () => copyText(buildTextSummary(), messages.en.summaryCopied, messages.en.copyFailed);
+  el('printBtn').onclick = () => {
+    if (!calculateBik(getEvalPayload()).ok) return;
+    window.print();
+  };
+  el('copySummaryBtn').onclick = () => {
+    const summary = buildTextSummary();
+    if (!summary) return;
+    copyText(summary, messages.en.summaryCopied, messages.en.copyFailed);
+  };
 
   el('help').onclick = () => dialog.showModal();
   el('close').onclick = () => dialog.close();

@@ -17,6 +17,8 @@
   <link rel="stylesheet" href="./style.css">
   <script defer src="./version.js"></script>
   <script defer src="./locales.js"></script>
+  <script defer src="./calc-kit.js"></script>
+  <script defer src="./calc-descriptor.js"></script>
   <script defer src="./calc.js"></script>
   <script defer src="./app.js"></script>
   <script defer src="./site.js"></script>
@@ -132,10 +134,10 @@
               </div>
               <div class="km-row">
                 <div class="input-box">
-                  <input id="kmInput" type="number" inputmode="numeric" min="0" max="200000" step="500" size="1" value="30000" dir="ltr">
+                  <input id="kmInput" type="number" inputmode="numeric" min="0" max="200000" step="1" size="1" value="30000" dir="ltr">
                   <span class="unit-suffix" aria-hidden="true">km/yr</span>
                 </div>
-                <input id="kmSlider" class="km-slider" type="range" min="0" max="60000" step="500" value="30000" aria-label="Annual business mileage slider">
+                <input id="kmSlider" class="km-slider" type="range" min="0" max="200000" step="1" value="30000" aria-label="Annual business mileage slider">
               </div>
               <div class="band-pills" role="group" aria-label="Business mileage bands">
                 <button id="band0Btn" type="button" class="band-pill" data-km="15000">0–26k</button>
@@ -321,7 +323,7 @@
       <p data-text="author"></p>
       <div class="footer-links">
         <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">More apps by TaiOne ↗</a>
-        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=ie-bik-car&amp;v=v001&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=ie-bik-car&amp;v=v002&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
         <a href="./LICENSE" dir="ltr">© 2026 TaiOne · MIT License</a>
       </div>
     </footer>

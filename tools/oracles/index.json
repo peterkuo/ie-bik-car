@@ -1,0 +1,593 @@
+{
+  "schemaVersion": "1.0.0",
+  "appId": "ie-bik-car",
+  "cases": [
+    {
+      "id": "IE-BIK-2026-A1-50K-30K",
+      "kind": "normal",
+      "origin": "official-example",
+      "ruleVersion": "ie-bik-2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "LAW-SPEC-S1",
+        "LAW-SPEC-S2",
+        "Revenue-TDM-05-01-01b-2026"
+      ],
+      "input": {
+        "omvEur": "50000",
+        "category": "A1",
+        "annualKm": "30000"
+      },
+      "expected": {
+        "universalReliefCents": "1000000",
+        "evReliefCents": "2000000",
+        "adjustedOmvCents": "2000000",
+        "bandId": "1",
+        "rateBps": "1200",
+        "annualBikCents": "240000",
+        "monthlyBikCents": "20000"
+      },
+      "derivation": [
+        "2026 Category A1 EV relief: EUR 10,000 universal + EUR 20,000 EV-specific = EUR 30,000",
+        "Adjusted OMV = 50,000 - 30,000 = EUR 20,000 (2,000,000 cents)",
+        "30,000 km falls in Band 2 (26,001-39,000 km) -> Category A1 2026 rate = 12% (1,200 bps)",
+        "Annual BIK = 20,000 * 12% = EUR 2,400.00 (240,000 cents); monthly = EUR 200.00"
+      ]
+    },
+    {
+      "id": "IE-BIK-2026-A1-30K-10K",
+      "kind": "boundary",
+      "origin": "official-example",
+      "ruleVersion": "ie-bik-2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "LAW-SPEC-S2",
+        "Revenue-TDM-05-01-01b-2026"
+      ],
+      "input": {
+        "omvEur": "30000",
+        "category": "A1",
+        "annualKm": "10000"
+      },
+      "expected": {
+        "universalReliefCents": "1000000",
+        "evReliefCents": "2000000",
+        "adjustedOmvCents": "0",
+        "rateBps": "1500",
+        "annualBikCents": "0",
+        "hasNextBandHint": false
+      },
+      "derivation": [
+        "2026 Category A1 total relief cap is EUR 30,000",
+        "Adjusted OMV = max(0, 30,000 - 30,000) = EUR 0",
+        "Annual BIK = 0 * 15% = EUR 0.00; no next-band saving hint"
+      ]
+    },
+    {
+      "id": "IE-BIK-2026-C-40K-20K",
+      "kind": "normal",
+      "origin": "official-example",
+      "ruleVersion": "ie-bik-2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "LAW-SPEC-S1",
+        "Revenue-TDM-05-01-01b-2026"
+      ],
+      "input": {
+        "omvEur": "40000",
+        "category": "C",
+        "annualKm": "20000"
+      },
+      "expected": {
+        "universalReliefCents": "1000000",
+        "evReliefCents": "0",
+        "adjustedOmvCents": "3000000",
+        "bandId": "0",
+        "rateBps": "3000",
+        "annualBikCents": "900000"
+      },
+      "derivation": [
+        "Category C receives EUR 10,000 universal relief only",
+        "Adjusted OMV = 40,000 - 10,000 = EUR 30,000",
+        "20,000 km is in Band 1 (0-26,000 km) -> Category C rate = 30%",
+        "Annual BIK = 30,000 * 30% = EUR 9,000.00 (900,000 cents)"
+      ]
+    },
+    {
+      "id": "IE-BIK-2026-E-60K-20K",
+      "kind": "normal",
+      "origin": "official-example",
+      "ruleVersion": "ie-bik-2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "LAW-SPEC-S1",
+        "Revenue-TDM-05-01-01b-2026"
+      ],
+      "input": {
+        "omvEur": "60000",
+        "category": "E",
+        "annualKm": "20000"
+      },
+      "expected": {
+        "universalReliefCents": "0",
+        "evReliefCents": "0",
+        "adjustedOmvCents": "6000000",
+        "bandId": "0",
+        "rateBps": "3750",
+        "annualBikCents": "2250000"
+      },
+      "derivation": [
+        "Category E receives EUR 0 OMV reduction",
+        "20,000 km is in Band 1 (0-26,000 km) -> Category E rate = 37.5%",
+        "Annual BIK = 60,000 * 37.5% = EUR 22,500.00 (2,250,000 cents)"
+      ]
+    },
+    {
+      "id": "IE-BIK-2026-B-40K-50K",
+      "kind": "normal",
+      "origin": "official-example",
+      "ruleVersion": "ie-bik-2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "LAW-SPEC-S1",
+        "Revenue-TDM-05-01-01b-2026"
+      ],
+      "input": {
+        "omvEur": "40000",
+        "category": "B",
+        "annualKm": "50000"
+      },
+      "expected": {
+        "universalReliefCents": "1000000",
+        "evReliefCents": "0",
+        "adjustedOmvCents": "3000000",
+        "bandId": "3",
+        "rateBps": "1050",
+        "annualBikCents": "315000",
+        "hasNextBandHint": false
+      },
+      "derivation": [
+        "Category B receives EUR 10,000 universal relief -> adjusted OMV = EUR 30,000",
+        "50,000 km is in Band 4 (48,001+ km permanent threshold) -> Category B rate = 10.5%",
+        "Annual BIK = 30,000 * 10.5% = EUR 3,150.00 (315,000 cents)"
+      ]
+    },
+    {
+      "id": "IE-BIK-2026-A1-52K-30K-PAYROLL",
+      "kind": "normal",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "ie-bik-2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "LAW-SPEC-S1",
+        "LAW-SPEC-S2",
+        "ie-bik-car/tools/verify.mjs"
+      ],
+      "input": {
+        "omvEur": "52000",
+        "category": "A1",
+        "annualKm": "30000",
+        "itBps": "4000",
+        "uscBps": "800",
+        "prsiBps": "435"
+      },
+      "expected": {
+        "adjustedOmvCents": "2200000",
+        "rateBps": "1200",
+        "annualBikCents": "264000",
+        "monthlyBikCents": "22000",
+        "weeklyBikCents": "5077",
+        "combinedTaxBps": "5235",
+        "estAnnualTaxCents": "138204",
+        "estMonthlyTaxCents": "11517",
+        "hasNextBandHint": true,
+        "kmToNextBand": "9001",
+        "nextBandSavingCents": "66000"
+      },
+      "derivation": [
+        "Adjusted OMV = 52,000 - 30,000 = EUR 22,000; 12% BIK = EUR 2,640.00",
+        "Weekly BIK = round_half_up(264,000 / 52) = 5,077 cents (EUR 50.77)",
+        "Marginal payroll rate = 40% + 8% + 4.35% = 52.35% (5,235 bps)",
+        "Est. payroll tax = 264,000 * 5235 / 10000 = 138,204 cents (EUR 1,382.04/yr, EUR 115.17/mo)",
+        "Next band starts at 39,001 km (+9,001 km) at 9% -> EUR 1,980.00/yr, saving EUR 660.00/yr"
+      ]
+    },
+    {
+      "id": "IE-BIK-2025-A1-52K-30K",
+      "kind": "historical-year",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "ie-bik-2025",
+      "evaluationDate": "2025-06-01",
+      "sourceRefs": [
+        "Revenue-TDM-05-01-01b-2025",
+        "ie-bik-car/tools/verify.mjs"
+      ],
+      "input": {
+        "omvEur": "52000",
+        "category": "A1",
+        "annualKm": "30000"
+      },
+      "expected": {
+        "taxYear": "2025",
+        "universalReliefCents": "1000000",
+        "evReliefCents": "3500000",
+        "adjustedOmvCents": "700000",
+        "rateBps": "1800",
+        "annualBikCents": "126000"
+      },
+      "derivation": [
+        "In 2025, 0 g/km EV received EUR 10,000 universal + EUR 35,000 EV = EUR 45,000 OMV reduction",
+        "Adjusted OMV = 52,000 - 45,000 = EUR 7,000",
+        "2025 rate for 0 g/km (Cat A) at 26,001-39,000 km = 18% -> EUR 1,260.00 (126,000 cents)"
+      ]
+    },
+    {
+      "id": "IE-BIK-2026-D-55K-39001K",
+      "kind": "boundary",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "ie-bik-2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "LAW-SPEC-S1"
+      ],
+      "input": {
+        "omvEur": "55000",
+        "category": "D",
+        "annualKm": "39001"
+      },
+      "expected": {
+        "adjustedOmvCents": "4500000",
+        "bandId": "2",
+        "rateBps": "2025",
+        "annualBikCents": "911250"
+      },
+      "derivation": [
+        "Category D gets EUR 10,000 universal relief -> adjusted OMV = EUR 45,000",
+        "39,001 km enters Band 3 (39,001-48,000 km) -> Category D rate = 20.25% (2,025 bps)",
+        "Annual BIK = 45,000 * 0.2025 = EUR 9,112.50 (911,250 cents)"
+      ]
+    },
+    {
+      "id": "IE-BIK-2026-A1-52K-PARTYEAR-CONTRIB",
+      "kind": "pro-rata",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "ie-bik-2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "LAW-SPEC-S1",
+        "Revenue-TDM-05-01-01b-2026"
+      ],
+      "input": {
+        "omvEur": "52000",
+        "category": "A1",
+        "annualKm": "30000",
+        "partYear": true,
+        "activeDays": "184",
+        "contribEur": "500"
+      },
+      "expected": {
+        "fullYearGrossBikCents": "264000",
+        "effectiveActiveDays": "184",
+        "proRataBikCents": "133085",
+        "appliedContribCents": "50000",
+        "annualBikCents": "83085"
+      },
+      "derivation": [
+        "Full-year gross BIK = EUR 2,640.00 (264,000 cents); 2026-07-01 to 2026-12-31 = 184 / 365 days",
+        "Pro-rata = round_half_up(264,000 * 184 / 365) = 133,085 cents (EUR 1,330.85)",
+        "Less EUR 500.00 employee contribution = 83,085 cents (EUR 830.85)"
+      ]
+    },
+    {
+      "id": "IE-BIK-2026-A1-52K-OVER-CONTRIB",
+      "kind": "boundary",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "ie-bik-2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "Revenue-TDM-05-01-01b-2026"
+      ],
+      "input": {
+        "omvEur": "52000",
+        "category": "A1",
+        "annualKm": "30000",
+        "contribEur": "99999"
+      },
+      "expected": {
+        "proRataBikCents": "264000",
+        "appliedContribCents": "264000",
+        "annualBikCents": "0"
+      },
+      "derivation": [
+        "Employee contribution making-good cannot drive BIK below EUR 0.00",
+        "Applied contribution caps at pro-rata BIK (264,000 cents) -> annual BIK = 0"
+      ]
+    },
+    {
+      "id": "IE-BIK-2026-A-48K-26001K",
+      "kind": "boundary",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "ie-bik-2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "LAW-SPEC-S1"
+      ],
+      "input": {
+        "omvEur": "48000",
+        "category": "A",
+        "annualKm": "26001"
+      },
+      "expected": {
+        "adjustedOmvCents": "3800000",
+        "bandId": "1",
+        "rateBps": "1800",
+        "annualBikCents": "684000"
+      },
+      "derivation": [
+        "Category A gets EUR 10,000 universal relief -> adjusted OMV = EUR 38,000",
+        "26,001 km enters Band 2 -> Category A rate = 18% -> EUR 6,840.00 (684,000 cents)"
+      ]
+    },
+    {
+      "id": "IE-BIK-2026-A1-ROUND-HALF-UP",
+      "kind": "rounding-edge",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "ie-bik-2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "LAW-SPEC-S1",
+        "LAW-SPEC-S2"
+      ],
+      "input": {
+        "omvEur": "30001.11",
+        "category": "A1",
+        "annualKm": "10000"
+      },
+      "expected": {
+        "adjustedOmvCents": "111",
+        "annualBikCents": "17"
+      },
+      "derivation": [
+        "Adjusted OMV = 3,000,111 - 3,000,000 = 111 cents",
+        "111 * 15% = 16.65 cents -> round_half_up = 17 cents"
+      ]
+    }
+  ],
+  "r230Probes": {
+    "amount": {
+      "basis": "IE-BIK-AMOUNT-001: EUR OMV up to 1,000,000.00 with 2 decimals, dot decimal, optional comma grouping, rejecting negatives and malformed separators",
+      "digits": 2,
+      "decimal": ".",
+      "allowGrouping": true,
+      "signed": false,
+      "empty": null,
+      "zero": 0,
+      "max": "100000000",
+      "grouped": [
+        "52,000.50",
+        5200050
+      ],
+      "extra": [
+        [
+          "52,00",
+          null
+        ],
+        [
+          "1000000.00",
+          100000000
+        ],
+        [
+          "1000000.01",
+          null
+        ],
+        [
+          "-1",
+          null
+        ]
+      ]
+    },
+    "fields": {
+      "omvEurField": {
+        "basis": "IE-BIK-FIELD-OMV-001: Invalid OMV retracts annualBikCents and recovers cleanly",
+        "field": "omvEur",
+        "outputId": "annualBikCents",
+        "evaluationDate": "2026-06-01",
+        "valid": [
+          "52000",
+          264000
+        ],
+        "cases": [
+          [
+            "",
+            null
+          ],
+          [
+            "-1",
+            null
+          ],
+          [
+            "52000.123",
+            null
+          ],
+          [
+            "1000000.01",
+            null
+          ],
+          [
+            "0",
+            0
+          ],
+          [
+            "30000",
+            0
+          ],
+          [
+            "52000",
+            264000
+          ]
+        ]
+      },
+      "annualKmField": {
+        "basis": "IE-BIK-FIELD-KM-001: Invalid business mileage retracts annualBikCents and recovers cleanly",
+        "field": "annualKm",
+        "outputId": "annualBikCents",
+        "evaluationDate": "2026-06-01",
+        "valid": [
+          "30000",
+          264000
+        ],
+        "cases": [
+          [
+            "",
+            null
+          ],
+          [
+            "-1",
+            null
+          ],
+          [
+            "30000.5",
+            null
+          ],
+          [
+            "200001",
+            null
+          ],
+          [
+            "0",
+            330000
+          ],
+          [
+            "200000",
+            132000
+          ],
+          [
+            "30000",
+            264000
+          ]
+        ]
+      }
+    },
+    "boundaries": {
+      "mileageBand26kBoundary": {
+        "basis": "IE-BIK-BAND-26K: 26,000 km is Band 1 (15% A1) while 26,001 km enters Band 2 (12% A1)",
+        "field": "annualKm",
+        "outputId": "rateBps",
+        "evaluationDate": "2026-06-01",
+        "before": [
+          {
+            "annualKm": "26000"
+          },
+          1500
+        ],
+        "at": [
+          {
+            "annualKm": "26001"
+          },
+          1200
+        ],
+        "after": [
+          {
+            "annualKm": "26002"
+          },
+          1200
+        ]
+      },
+      "mileageBand39kBoundary": {
+        "basis": "IE-BIK-BAND-39K: 39,000 km is Band 2 (12% A1) while 39,001 km enters Band 3 (9% A1)",
+        "field": "annualKm",
+        "outputId": "rateBps",
+        "evaluationDate": "2026-06-01",
+        "before": [
+          {
+            "annualKm": "39000"
+          },
+          1200
+        ],
+        "at": [
+          {
+            "annualKm": "39001"
+          },
+          900
+        ],
+        "after": [
+          {
+            "annualKm": "39002"
+          },
+          900
+        ]
+      },
+      "mileageBand48kBoundary": {
+        "basis": "IE-BIK-BAND-48K: 48,000 km is Band 3 (9% A1) while 48,001 km enters permanent Band 4 (6% A1)",
+        "field": "annualKm",
+        "outputId": "rateBps",
+        "evaluationDate": "2026-06-01",
+        "before": [
+          {
+            "annualKm": "48000"
+          },
+          900
+        ],
+        "at": [
+          {
+            "annualKm": "48001"
+          },
+          600
+        ],
+        "after": [
+          {
+            "annualKm": "48002"
+          },
+          600
+        ]
+      },
+      "evOmv30kFloorBoundary": {
+        "basis": "IE-BIK-OMV-30K-FLOOR: 2026 Category A1 EV relief floors taxable OMV at EUR 0 up to EUR 30,000",
+        "field": "omvEur",
+        "outputId": "adjustedOmvCents",
+        "evaluationDate": "2026-06-01",
+        "before": [
+          {
+            "omvEur": "29999.99"
+          },
+          0
+        ],
+        "at": [
+          {
+            "omvEur": "30000.00"
+          },
+          0
+        ],
+        "after": [
+          {
+            "omvEur": "30001.00"
+          },
+          100
+        ]
+      },
+      "taxYear2025To2026Boundary": {
+        "basis": "IE-BIK-YEAR-2025-2026: EV OMV relief drops from EUR 45k (18% rate -> EUR 1,260) on 2025-12-31 to EUR 30k (12% rate -> EUR 2,640) on 2026-01-01",
+        "field": "evaluationDate",
+        "outputId": "annualBikCents",
+        "before": [
+          {
+            "evaluationDate": "2025-12-31"
+          },
+          126000
+        ],
+        "at": [
+          {
+            "evaluationDate": "2026-01-01"
+          },
+          264000
+        ],
+        "after": [
+          {
+            "evaluationDate": "2026-01-02"
+          },
+          264000
+        ]
+      }
+    }
+  }
+}

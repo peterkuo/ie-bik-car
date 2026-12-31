@@ -1,0 +1,64 @@
+{
+  "version": "2.0.0",
+  "sourceVersion": "calculator-kit-1.1.0",
+  "shared": [
+    "calc-kit.js",
+    "tools/calculator-kit/calc-kit.css",
+    "tools/calculator-kit/runtime/json-schema-check.mjs",
+    "tools/calculator-kit/runtime/numeric.mjs",
+    "tools/calculator-kit/runtime/calendar.mjs",
+    "tools/calculator-kit/runtime/guardrails.mjs",
+    "tools/calculator-kit/runtime/primitives.mjs",
+    "tools/calculator-kit/runtime/validate.mjs",
+    "tools/calculator-kit/runtime/engine.mjs",
+    "tools/calculator-kit/runtime/runtime-ui.mjs"
+  ],
+  "artifacts": [
+    "calc-descriptor.js",
+    "tools/calculator-kit/descriptor.json",
+    "tools/calculator-kit/calculator-kit.lock.json",
+    "tools/oracles/index.json"
+  ],
+  "checks": {
+    "amountInput": {
+      "kind": "amount",
+      "basis": "IE-BIK-AMOUNT-001: EUR OMV up to 1,000,000.00 with 2 decimals, dot decimal, optional comma grouping, rejecting negatives and malformed separators",
+      "regional": true
+    },
+    "omvEurField": {
+      "kind": "field",
+      "basis": "IE-BIK-FIELD-OMV-001: Invalid OMV retracts annualBikCents and recovers cleanly",
+      "regional": true
+    },
+    "annualKmField": {
+      "kind": "field",
+      "basis": "IE-BIK-FIELD-KM-001: Invalid business mileage retracts annualBikCents and recovers cleanly",
+      "regional": true
+    },
+    "mileageBand26kBoundary": {
+      "kind": "boundary",
+      "basis": "IE-BIK-BAND-26K: 26,000 km is Band 1 (15% A1) while 26,001 km enters Band 2 (12% A1)",
+      "regional": true
+    },
+    "mileageBand39kBoundary": {
+      "kind": "boundary",
+      "basis": "IE-BIK-BAND-39K: 39,000 km is Band 2 (12% A1) while 39,001 km enters Band 3 (9% A1)",
+      "regional": true
+    },
+    "mileageBand48kBoundary": {
+      "kind": "boundary",
+      "basis": "IE-BIK-BAND-48K: 48,000 km is Band 3 (9% A1) while 48,001 km enters permanent Band 4 (6% A1)",
+      "regional": true
+    },
+    "evOmv30kFloorBoundary": {
+      "kind": "boundary",
+      "basis": "IE-BIK-OMV-30K-FLOOR: 2026 Category A1 EV relief floors taxable OMV at EUR 0 up to EUR 30,000",
+      "regional": true
+    },
+    "taxYear2025To2026Boundary": {
+      "kind": "boundary",
+      "basis": "IE-BIK-YEAR-2025-2026: EV OMV relief drops from EUR 45k (18% rate -> EUR 1,260) on 2025-12-31 to EUR 30k (12% rate -> EUR 2,640) on 2026-01-01",
+      "regional": true
+    }
+  }
+}

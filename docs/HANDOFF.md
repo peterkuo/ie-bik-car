@@ -9,9 +9,9 @@
 
 ## 預覽與發布狀態
 
-- **目前進度**：已完成實作、硬防線全綠與評審團 2.1 第二輪複驗通過，並已乾淨本機 `git commit`（`main`）。
-- **GH 發布交接**：**待 GH 發布員統一建倉、推送、啟用 Pages 與投遞 `directory-queue`**（依 `R162` / `R181` 單線解耦原則，本對話未執行 `gh repo create` 或 `git push`）。
-- **預覽與正式站統計**：`v001` 首發，`history/index.json` 為空陣列；GoatCounter 僅在正式站 `/ie-bik-car/` 線上頂層頁面統計瀏覽，私人輸入與本機預覽零上傳。
+- **目前進度**：已完成 `calculator-kit` v1.1.0 單引擎同位取代（`v002`）、保留 `IE-BIK-CAR-P2-001` 滑桿修補與原儲存鍵 `ie-bik-car.state.v1`、硬防線全綠、`verify-calc-app` 全綠、1,500 組三方對拍與 5 視角真 Chrome CDP 截圖自評（94/100，0 P0/P1）。
+- **GH 發布交接**：已備妥 `v002` 交付，待完成 `v001` 封存、推送 `origin/main` 與 `publish-app.mjs ie-bik-car --sync --queue` 投遞 `directory-queue`（最新狀態見文末「v002 同位取代發布紀錄」）。
+- **預覽與正式站統計**：`v001` 依 `history.mjs` 封存至 `history/v001.html`；GoatCounter 僅在正式站 `/ie-bik-car/` 線上頂層頁面統計瀏覽，私人輸入與本機預覽零上傳。
 
 ## 驗收紀錄（2026-12-27）
 
@@ -57,3 +57,17 @@
 - **正式網址**：https://peterkuo.github.io/ie-bik-car/
 - **發布版號**：v001
 - **公關佇列**：已透過 `publish-app.mjs ie-bik-car --sync --queue` 投遞至 `webApps` 待合批收錄。
+
+## v002 同位取代發布紀錄（calculator-kit v1.1.0，2027-01-01）
+
+- **架構換代**：保留 `ie-bik-car` 原儲存庫、Pages URL、`manifest.webmanifest`（無重裝洗白）與儲存鍵 `ie-bik-car.state.v1`；新增 `tools/calculator-kit/descriptor.json`、`tools/oracles/index.json`、`docs/PARITY-MATRIX.md`、`calc-kit.js`、`calc-descriptor.js`、`tools/calculator-kit/calculator-kit.lock.json`、`tools/calculator-kit/runtime/*.mjs`、`tools/batch-profile.json`、`tools/batch-probes.mjs`。`calc.js` 改為零重複公式的薄型單引擎轉接器；`sw.js` 與 `offline.html` 已納入預快取與依序內聯。
+- **保留與改善**：完整承接先前未提交的 `IE-BIK-CAR-P2-001`（`kmInput`/`kmSlider` `max="200000"`, `step="1"`）；補上 R254 非法／負數／超限輸入安全撤回（顯示 `—` 並禁用列印／複製，清空仍親切視為 `€0.00`）；修正 R202 全域與 `@media print` `[hidden]` 保護；順手完成 `2025 (Prior)` 模式下 `#msRateBadge` 與 `#matrixHeading` 同步顯示 `Cat A (0 g/km EV)`。
+- **覆核日保留差異（待跨年覆核任務處理）**：依 `CALCULATOR-KIT-MIGRATION.md` 第 5 步「不因換代自動順延覆核日」，`descriptor.json` 與 `calc.js` 保留原 `LAW_META.reviewDue = "2027-01-01"` 與 UTC `>=` 觸發邏輯；`docs/LAW-SPEC.md` 所載 `2027-01-15` 留待跨年法規更新任務對齊。
+- **驗收證據**：
+  - `check-law-spec.mjs ie-bik-car --require-r0-verified`：**PASS**（`R0-VERIFIED`）
+  - 三方對拍（舊引擎 × 新引擎 × 獨立 Oracle）：**1,500 / 1,500 matched**（`oracleVerifiedCount=1290`, `invariantCheckedCount=6000`, `0 regression`, `0 unresolved`, `0 invariant failure`）；變形測試 **PASS**；突變測試 **7/7 caught**；儲存遷移與回退演練（`ie-bik-car.state.v1`）**PASS**。
+  - `node --test tools/verify.mjs`：**21/21 PASS**（新增單引擎撤回、矩陣一致性與 `calc-kit.js`/`calc-descriptor.js` 載入順序測試）
+  - `node tools/verify-calc-app.mjs ie-bik-car --require-law-spec --smoke`：**ok: true**（12 Oracles、8 R230 checks、`stability-lint --strict` **0 error / 0 warn**、`stability-smoke` **8/8 gates**）
+  - 5 視角真 Chrome CDP 截圖（`desktop 1280×800`, `mobile 390×844`, `landscape 844×390`, `offline`, `print A4`）與功能實測：零水平溢位、桌機 `shRatio=1.00` / `rightScrollRatio=1.00`、手機 Tab1 `1.05` / Tab2 `1.12`、頂列 `44px`、`kmSlider` 精確對齊 `26000/26001/39000/39001/48000/48001/120000`、負數撤回與清空 `€0.00` 恢復正常、`@media print` 隱藏 `[hidden]` 元素。
+  - 評審團 2.1 自評：**94 / 100（零 P0 / 零 P1）**（P2：手機 Tab2 `Universal OMV reduction (Cat A1–D)` 斷行、轉正時補齊 18 語 UI）。
+  - 狀態：待推送至 `origin/main` 並投遞 `directory-queue`。

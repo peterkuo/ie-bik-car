@@ -437,3 +437,29 @@ test('LAW_META, reviewDue UTC check, and Ireland BIK integer-cents calculations'
   assert.equal(overContrib.annualBikCents, 0);
   assert.equal(overContrib.appliedContribCents, overContrib.proRataBikCents);
 });
+
+test('calculator-kit single-engine adapter retracts invalid inputs and matches matrix rows', () => {
+  // Retracts negative / out-of-range inputs instead of silently clamping to 0
+  assert.equal(calc.calculateBik({ taxYear: 2026, omvEur: -1, category: 'A1', annualKm: 30000 }).ok, false);
+  assert.equal(calc.calculateBik({ taxYear: 2026, omvEur: 1000001, category: 'A1', annualKm: 30000 }).ok, false);
+  assert.equal(calc.calculateBik({ taxYear: 2026, omvEur: 52000, category: 'A1', annualKm: 200001 }).ok, false);
+  assert.equal(calc.calculateBik({ taxYear: 2026, omvEur: 52000, category: 'A1', annualKm: 30000.5 }).ok, false);
+  assert.equal(calc.calculateBik({ taxYear: 2026, omvEur: '52,00', category: 'A1', annualKm: 30000 }).ok, false);
+
+  // Valid grouped string & exact matrix rows
+  const res = calc.calculateBik({
+    taxYear: 2026, omvEur: '52,000.00', category: 'A1', annualKm: 30000, includeMatrix: true
+  });
+  assert.equal(res.ok, true);
+  assert.equal(res.annualBikCents, 264000);
+  assert.equal(res.matrixRows.length, 4);
+  assert.deepEqual(res.matrixRows.map(r => r.rateBps), [1500, 1200, 900, 600]);
+  assert.deepEqual(res.matrixRows.map(r => r.annualBikCents), [330000, 264000, 198000, 132000]);
+
+  // Verify index.html & sw.js load calculator-kit artifacts in dependency order
+  const html = read('index.html');
+  assert.ok(html.indexOf('calc-kit.js') < html.indexOf('calc-descriptor.js'));
+  assert.ok(html.indexOf('calc-descriptor.js') < html.indexOf('calc.js'));
+  const sw = read('sw.js');
+  assert.ok(sw.includes("'./calc-kit.js'") && sw.includes("'./calc-descriptor.js'"));
+});
