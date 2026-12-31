@@ -1,0 +1,2031 @@
+<!doctype html>
+<html lang="en" data-region="IE">
+<head>
+  <meta name="robots" content="noindex">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; base-uri 'none'; form-action 'none'">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f5f3ec">
+  <meta name="description" content="Calculate Irish Revenue Benefit-in-Kind (BIK) company car tax by OMV, CO2 category (A1–E), annual business mileage band, and 2025–2026 EV OMV relief. 100% local and offline.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="IE Company Car BIK Calc">
+  <meta property="og:description" content="Ireland company car Benefit-in-Kind (BIK) calculator for 2025–2026: OMV reductions, Category A1 EV rates, business mileage bands, and PAYE/USC/PRSI estimate.">
+  <title>IE Company Car BIK Calc</title>
+  <style>
+:root {
+  --bg: #f5f3ec;
+  --surface: #fffef9;
+  --surface-alt: #efede4;
+  --ink: #202c25;
+  --ink-muted: #526058;
+  --accent: #214b3c;
+  --accent-soft: #e6efe9;
+  --accent-ink: #ffffff;
+  --warn: #805212;
+  --warn-bg: #fcf2dc;
+  --warn-line: #e4c98b;
+  --line: #dad8cd;
+  --radius: 12px;
+  --tap-min: 44px;
+  --top-gap: 24px;
+  font: 100%/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+@supports (height: 1svh) {
+  :root { --top-gap: clamp(14px, 2.2svh, 30px); }
+}
+@media (max-width: 600px) {
+  :root { --top-gap: 10px; }
+}
+@media (max-height: 500px) {
+  :root { --top-gap: 12px; }
+}
+
+* { box-sizing: border-box; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+@media screen {
+  [hidden] { display: none !important; }
+}
+
+body {
+  margin: 0;
+  padding: calc(env(safe-area-inset-top, 0px) + var(--top-gap))
+           max(14px, env(safe-area-inset-right))
+           max(18px, env(safe-area-inset-bottom))
+           max(14px, env(safe-area-inset-left));
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  align-content: start;
+}
+
+main {
+  width: min(100%, 70rem);
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+
+.tabular { font-variant-numeric: tabular-nums; }
+
+.app-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 44px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.brand-icon {
+  flex: 0 0 auto;
+  color: var(--accent);
+}
+
+.brand strong {
+  font-size: 1.08rem;
+  letter-spacing: -0.015em;
+  overflow-wrap: anywhere;
+}
+
+.region-pill {
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  padding: 1px 6px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink-muted);
+}
+
+.meta-ver {
+  color: var(--ink-muted);
+  font-size: 0.82rem;
+  font-variant-numeric: tabular-nums;
+  user-select: text;
+  -webkit-user-select: text;
+  white-space: nowrap;
+}
+.byline { opacity: 0.85; }
+
+button, select, input, #offline {
+  font: inherit;
+  color: inherit;
+}
+
+button, select, #offline {
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: var(--surface-alt);
+  padding: 8px 12px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+button:active { filter: brightness(0.92); }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+#help {
+  flex: 0 0 auto;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 999px;
+  font-weight: 700;
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+
+.law-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 14px;
+  border-radius: var(--radius);
+  background: var(--warn-bg);
+  border: 1px solid var(--warn-line);
+  color: var(--warn);
+  font-size: 0.88rem;
+  line-height: 1.4;
+}
+.law-banner svg { flex: 0 0 auto; margin-top: 2px; }
+
+.print-header { display: none; }
+
+.tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  background: var(--surface-alt);
+  padding: 4px;
+  border-radius: var(--radius);
+  border: 1px solid var(--line);
+}
+
+.tabs button[role="tab"] {
+  min-height: 44px;
+  border-radius: 9px;
+  background: transparent;
+  font-weight: 600;
+  font-size: 0.92rem;
+  color: var(--ink-muted);
+}
+
+.tabs button[role="tab"][aria-selected="true"] {
+  background: var(--surface);
+  color: var(--ink);
+  border-color: var(--line);
+  box-shadow: 0 1px 2px #0001;
+}
+
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+}
+
+.panel { display: none; min-width: 0; }
+.panel.is-active { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+
+.mobile-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 11px 14px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  border-radius: var(--radius);
+}
+.ms-main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; min-width: 0; }
+.ms-label { font-size: 0.74rem; opacity: 0.85; }
+.ms-value { font-size: 1.4rem; line-height: 1.15; letter-spacing: -0.02em; }
+.ms-sub { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: end; gap: 4px; font-size: 0.82rem; }
+.ms-pill {
+  font-size: 0.74rem;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #ffffff24;
+  white-space: nowrap;
+}
+
+@media (min-width: 860px) {
+  .tabs { display: none; }
+  .mobile-summary { display: none; }
+  .workspace {
+    grid-template-columns: minmax(0, 1.04fr) minmax(0, 0.96fr);
+    gap: 14px;
+  }
+  .panel {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  .right-col {
+    position: sticky;
+    top: 12px;
+    max-height: calc(100dvh - 24px);
+    overflow-y: auto;
+  }
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 14px;
+  min-width: 0;
+}
+
+.input-card, .result-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+
+.card-top-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.seg-group {
+  display: inline-grid;
+  grid-auto-flow: column;
+  gap: 4px;
+  padding: 3px;
+  background: var(--surface-alt);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.seg-btn {
+  min-height: 44px;
+  padding: 6px 10px;
+  border-radius: 7px;
+  background: transparent;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+.seg-btn.is-selected {
+  background: var(--surface);
+  color: var(--ink);
+  border-color: var(--line);
+}
+
+.preset-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.chip-btn {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 6px 10px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  border-radius: 999px;
+  background: var(--surface-alt);
+  border: 1px solid var(--line);
+  color: var(--ink);
+}
+.chip-btn.is-selected {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.chip-reset {
+  background: transparent;
+  color: var(--ink-muted);
+  margin-inline-start: 2px;
+}
+
+.field-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 11px;
+}
+
+.field-block, .sub-field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+  min-width: 0;
+}
+
+.field-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.field-head label, .field-head span:first-child {
+  font-weight: 600;
+  font-size: 0.92rem;
+}
+
+.field-hint {
+  font-size: 0.78rem;
+  color: var(--ink-muted);
+}
+
+.input-box {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 12px;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.input-box:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px #214b3c22;
+}
+
+.input-box input {
+  width: 0;
+  flex: 1 1 0%;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  padding: 8px 0;
+  font-size: 1.05rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  outline: none;
+}
+
+.unit-prefix, .unit-suffix {
+  flex: 0 0 auto;
+  color: var(--ink-muted);
+  font-weight: 600;
+  font-size: 0.92rem;
+}
+
+.cat-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.cat-btn {
+  min-height: 46px;
+  padding: 5px 8px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  align-content: center;
+  gap: 1px;
+  text-align: left;
+  background: var(--surface-alt);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.cat-btn strong { font-size: 0.95rem; line-height: 1.1; }
+.cat-btn span { font-size: 0.72rem; color: var(--ink-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.cat-btn.is-selected {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.cat-btn.is-selected span { color: var(--accent); font-weight: 600; }
+
+.km-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+
+.km-slider {
+  width: 100%;
+  min-width: 0;
+  height: 28px;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+.band-pills {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.band-pill {
+  min-height: 44px;
+  padding: 6px 4px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  text-align: center;
+  border-radius: 9px;
+  background: var(--surface-alt);
+  border: 1px solid var(--line);
+  color: var(--ink-muted);
+}
+.band-pill.is-selected {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+
+.options-accordion {
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+}
+
+.options-accordion summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 44px;
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 0.9rem;
+  list-style: none;
+}
+.options-accordion summary::-webkit-details-marker { display: none; }
+
+.summary-pill {
+  flex: 0 0 auto;
+  font-size: 0.76rem;
+  font-weight: 600;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--surface-alt);
+  border: 1px solid var(--line);
+  color: var(--ink-muted);
+}
+
+.options-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  padding-top: 10px;
+}
+
+.check-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  font-size: 0.9rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+.check-row input[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--accent);
+  flex: 0 0 auto;
+}
+
+.date-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.date-grid input[type="date"] {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: #fff;
+}
+.days-note {
+  grid-column: 1 / -1;
+  font-size: 0.82rem;
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.tax-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.tax-select-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.tax-select-grid select {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 6px 8px;
+  background: #fff;
+  border: 1px solid var(--line);
+  font-size: 0.86rem;
+}
+
+.result-top {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+
+.result-eyebrow {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--accent);
+  letter-spacing: 0.01em;
+}
+
+.result-hero {
+  background: var(--accent);
+  color: var(--accent-ink);
+  border-radius: 12px;
+  padding: 11px 14px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2px;
+}
+.hero-label { font-size: 0.8rem; opacity: 0.88; }
+.hero-number { font-size: clamp(1.75rem, 3vw, 2.2rem); font-weight: 700; line-height: 1.1; letter-spacing: -0.02em; }
+.hero-sub { display: flex; flex-wrap: wrap; gap: 14px; font-size: 0.86rem; opacity: 0.94; margin-top: 2px; }
+
+.payroll-box {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 8px 12px;
+  background: var(--accent-soft);
+  border: 1px solid #c9dcd0;
+  border-radius: 10px;
+  font-size: 0.86rem;
+}
+.payroll-box strong { color: var(--accent); font-size: 0.96rem; margin-inline-start: auto; }
+.payroll-sub { font-size: 0.8rem; color: var(--ink-muted); }
+
+.insight-bar {
+  padding: 7px 10px;
+  border-radius: 10px;
+  background: var(--warn-bg);
+  border: 1px solid var(--warn-line);
+  color: var(--warn);
+  font-size: 0.82rem;
+  line-height: 1.35;
+}
+.insight-bar.is-optimal {
+  background: var(--accent-soft);
+  border-color: #c9dcd0;
+  color: var(--accent);
+}
+
+.compare-bar {
+  font-size: 0.8rem;
+  color: var(--ink-muted);
+  padding: 0 2px;
+}
+
+.section-label {
+  margin: 0 0 -4px;
+  font-size: 0.76rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--ink-muted);
+}
+
+.ledger {
+  margin: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  overflow: hidden;
+}
+.ledger > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+  padding: 5px 11px;
+  border-top: 1px solid var(--line);
+  font-size: 0.84rem;
+}
+.ledger > div:first-child { border-top: 0; }
+.ledger dt { color: var(--ink-muted); }
+.ledger dd { margin: 0; font-weight: 600; white-space: nowrap; }
+.ledger-subtotal { background: var(--surface-alt); }
+.ledger-total { background: var(--accent-soft); font-weight: 700; }
+.ledger-total dt, .ledger-total dd { color: var(--accent); font-weight: 700; }
+
+.rate-matrix {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+.matrix-cell {
+  padding: 6px 5px;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  background: var(--surface-alt);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1px;
+  text-align: center;
+}
+.matrix-cell .mc-band { font-size: 0.72rem; color: var(--ink-muted); }
+.matrix-cell .mc-rate { font-size: 0.96rem; font-weight: 700; }
+.matrix-cell .mc-bik { font-size: 0.74rem; color: var(--ink-muted); }
+.matrix-cell.is-active {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.matrix-cell.is-active .mc-band,
+.matrix-cell.is-active .mc-bik { color: var(--accent); font-weight: 600; }
+
+.result-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.btn-primary {
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 600;
+}
+.btn-secondary {
+  background: var(--surface-alt);
+  border: 1px solid var(--line);
+  font-weight: 600;
+}
+
+.disclaimer {
+  margin: 0;
+  font-size: 0.78rem;
+  line-height: 1.45;
+  color: var(--ink-muted);
+}
+
+dialog {
+  color: inherit;
+  width: min(92vw, 30rem);
+  max-height: 86dvh;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+  padding: 20px;
+}
+dialog::backdrop { background: #202c2555; }
+
+.dialog-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.dialog-head h2 { margin: 0; font-size: 1.15rem; }
+#close {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 999px;
+  font-size: 1.3rem;
+}
+
+.dialog-controls {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  margin-top: 12px;
+}
+.lang-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+#language { min-width: min(8rem, 100%); max-width: 100%; }
+
+#share {
+  display: block;
+  width: 100%;
+  background: var(--accent-soft);
+  color: var(--accent);
+  border: 1px solid #c9dcd0;
+  font-weight: 600;
+}
+
+.guide-body { margin-top: 14px; font-size: 0.92rem; }
+.guide-body h3 { margin: 0 0 6px; font-size: 1rem; }
+.guide-body p { margin: 6px 0 10px; }
+.authority-note { font-size: 0.82rem; color: var(--ink-muted); }
+
+#offline { display: block; margin-top: 1rem; text-align: center; text-decoration: none; font-weight: 600; }
+#update[hidden] { display: none; }
+#update { max-width: 100%; width: 100%; margin-top: 12px; padding: 10px 12px; border-radius: 10px; background: var(--surface-alt); }
+#update:disabled { opacity: 0.6; }
+#updateStatus:not(:empty) { display: block; margin-block: 6px; font-size: 0.9rem; }
+
+#versions { margin-block: 1rem; border-block: 1px solid var(--line); overflow-wrap: anywhere; }
+#versions summary { display: list-item; margin: 0; padding-block: 12px; min-height: 46px; font-weight: 600; cursor: pointer; }
+#versions[open] { padding-bottom: 10px; }
+#versions p { margin: 6px 0 12px; font-size: 0.9rem; }
+.current-version { font-weight: 600; }
+#pastVersions { list-style: none; padding: 0; margin: 0; }
+#pastVersions li { display: flex; align-items: center; gap: 6px; padding: 8px 0; border-top: 1px solid var(--line); flex-wrap: wrap; }
+#pastVersions div { flex: 1 0 6rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+#pastVersions time { display: block; font-weight: 400; font-size: 0.85rem; color: var(--ink-muted); }
+#pastVersions a, #allVersions { display: flex; align-items: center; justify-content: center; background: var(--surface-alt); text-decoration: none; padding: 8px 12px; border-radius: 10px; min-width: 48px; min-height: 44px; }
+#pastVersions span { display: flex; flex-wrap: wrap; gap: 6px; flex: 2 0 max-content; max-width: 100%; }
+#pastVersions a { flex: 1 0 auto; min-width: 4rem; }
+#allVersions { width: 100%; margin-top: 4px; }
+
+footer { border-top: 1px solid var(--line); margin-top: 1.25rem; padding-top: 1rem; font-size: 0.9rem; }
+.footer-links { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
+.footer-links a { min-height: 44px; display: inline-flex; align-items: center; color: var(--accent); }
+
+#toast {
+  display: none;
+  position: fixed;
+  inset: max(14px, env(safe-area-inset-top, 0px)) auto auto 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--surface);
+  font-size: 0.9rem;
+  max-width: min(92vw, 26rem);
+  box-shadow: 0 6px 20px #0003;
+  pointer-events: auto;
+  align-items: center;
+  gap: 10px;
+}
+#toast:popover-open, #toast.show { display: flex; }
+.toast-undo {
+  min-height: 32px;
+  min-width: 44px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #ffffff26;
+  color: #fff;
+  font-weight: 700;
+  font-size: 0.84rem;
+}
+
+@media (max-width: 480px) {
+  .brand { gap: 5px; }
+  .brand-icon { width: 18px; height: 18px; }
+  .brand strong { font-size: 0.86rem; }
+  .region-pill { font-size: 0.64rem; padding: 1px 5px; }
+  .meta-ver { font-size: 0.7rem; }
+  .card { padding: 13px; }
+  .tax-select-grid { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
+
+@media print {
+  @page { size: A4; margin: 14mm; }
+  body { background: #fff; padding: 0; display: block; }
+  main { width: 100%; max-width: none; }
+  .app-header, .tabs, .mobile-summary, .left-col, .result-actions, dialog, #toast { display: none !important; }
+  .print-header { display: block; border-bottom: 2px solid #214b3c; padding-bottom: 8px; margin-bottom: 12px; }
+  .print-title { font-size: 1.25rem; font-weight: 700; color: #214b3c; }
+  .print-meta { font-size: 0.88rem; color: #444; margin-top: 2px; }
+  .workspace { display: block; }
+  #panelBreakdown { display: block !important; position: static; max-height: none; overflow: visible; }
+  .result-card { border: 1px solid #bbb; background: #fff; padding: 14px; }
+  .result-hero { background: #f3f7f4; color: #1a241e; border: 1px solid #214b3c; }
+  .law-banner[hidden] { display: none !important; }
+}
+</style>
+</head>
+<body>
+  <main>
+    <header class="app-header">
+      <div class="brand">
+        <svg class="brand-icon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M5 14l1.8-4.8A2 2 0 0 1 8.67 8h6.66a2 2 0 0 1 1.87 1.2L19 14"/>
+          <rect x="3" y="13.5" width="18" height="4.5" rx="1.6"/>
+          <circle cx="7" cy="18.5" r="1.5"/>
+          <circle cx="17" cy="18.5" r="1.5"/>
+        </svg>
+        <strong data-text="appTitle">IE Company Car BIK Calc</strong>
+        <span class="region-pill" dir="ltr" data-text="regionBadge">IE</span>
+        <small class="meta-ver" dir="ltr"><span id="version">v001</span> · Beta <span class="byline">by TaiOne</span></small>
+      </div>
+      <button id="help" type="button" aria-label="Help &amp; legal notes" aria-haspopup="dialog">?</button>
+    </header>
+
+    <div id="lawReviewBanner" class="law-banner" role="status" hidden>
+      <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+        <circle cx="10" cy="10" r="8"/>
+        <path d="M10 6v5M10 14h.01" stroke-linecap="round"/>
+      </svg>
+      <span data-text="lawReviewBanner">Tax year 2025–2026 rules shown (scheduled review due 2027-01-01). Verify current rates with Revenue Commissioners; calculation remains open for reference and prior-year checks.</span>
+    </div>
+
+    <div class="print-header" aria-hidden="true">
+      <div class="print-title">Ireland Company Car Benefit-in-Kind (BIK) Summary</div>
+      <div id="printMeta" class="print-meta tabular"></div>
+    </div>
+
+    <nav class="tabs" role="tablist" aria-label="Calculator views">
+      <button id="tabCalc" type="button" role="tab" aria-selected="true" aria-controls="panelCalc">Calculator</button>
+      <button id="tabBreakdown" type="button" role="tab" aria-selected="false" aria-controls="panelBreakdown">Breakdown &amp; Matrix</button>
+    </nav>
+
+    <div class="workspace">
+      <section id="panelCalc" class="panel is-active left-col" aria-labelledby="tabCalc">
+        <div id="mobileSummaryStrip" class="mobile-summary" aria-live="polite">
+          <div class="ms-main">
+            <span class="ms-label">Annual BIK Cash Equivalent</span>
+            <strong id="msAnnualBik" class="ms-value tabular" dir="ltr">€2,640.00</strong>
+          </div>
+          <div class="ms-sub tabular">
+            <span id="msMonthlyBik">€220.00/mo</span>
+            <span id="msRateBadge" class="ms-pill">12% · Cat A1</span>
+          </div>
+        </div>
+
+        <div class="card input-card">
+          <div class="card-top-row">
+            <div class="seg-group" role="group" aria-label="Tax year">
+              <button id="year2026" type="button" class="seg-btn is-selected" aria-pressed="true">2026 (A1 EV)</button>
+              <button id="year2025" type="button" class="seg-btn" aria-pressed="false">2025 (Prior)</button>
+            </div>
+            <div class="preset-group" role="group" aria-label="Quick examples">
+              <button id="presetEv" type="button" class="chip-btn">EV €52k</button>
+              <button id="presetPhev" type="button" class="chip-btn">PHEV €48k</button>
+              <button id="presetIce" type="button" class="chip-btn">Petrol €42k</button>
+              <button id="resetBtn" type="button" class="chip-btn chip-reset">Reset</button>
+            </div>
+          </div>
+
+          <div class="field-grid">
+            <div class="field-block">
+              <div class="field-head">
+                <label for="omvInput">Original Market Value (OMV)</label>
+                <span class="field-hint">List price new incl. VAT &amp; VRT</span>
+              </div>
+              <div class="input-box">
+                <span class="unit-prefix" aria-hidden="true">€</span>
+                <input id="omvInput" type="number" inputmode="decimal" min="0" max="1000000" step="500" size="1" value="52000" dir="ltr">
+              </div>
+            </div>
+
+            <div class="field-block">
+              <div class="field-head">
+                <span id="co2Label">CO₂ Emissions Category</span>
+                <span id="co2ReliefNote" class="field-hint tabular">€30,000 OMV relief (2026)</span>
+              </div>
+              <div class="cat-grid" role="group" aria-labelledby="co2Label">
+                <button id="catA1" type="button" class="cat-btn is-selected" data-cat="A1" aria-pressed="true">
+                  <strong>A1</strong><span>0 g/km · EV</span>
+                </button>
+                <button id="catA" type="button" class="cat-btn" data-cat="A" aria-pressed="false">
+                  <strong>A</strong><span>1–59 g/km</span>
+                </button>
+                <button id="catB" type="button" class="cat-btn" data-cat="B" aria-pressed="false">
+                  <strong>B</strong><span>60–99 g/km</span>
+                </button>
+                <button id="catC" type="button" class="cat-btn" data-cat="C" aria-pressed="false">
+                  <strong>C</strong><span>100–139 g/km</span>
+                </button>
+                <button id="catD" type="button" class="cat-btn" data-cat="D" aria-pressed="false">
+                  <strong>D</strong><span>140–179 g/km</span>
+                </button>
+                <button id="catE" type="button" class="cat-btn" data-cat="E" aria-pressed="false">
+                  <strong>E</strong><span>180+ g/km</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="field-block">
+              <div class="field-head">
+                <label for="kmInput">Annual Business Mileage</label>
+                <span id="kmBandTag" class="field-hint tabular">Band 2: 26,001–39,000 km</span>
+              </div>
+              <div class="km-row">
+                <div class="input-box">
+                  <input id="kmInput" type="number" inputmode="numeric" min="0" max="200000" step="500" size="1" value="30000" dir="ltr">
+                  <span class="unit-suffix" aria-hidden="true">km/yr</span>
+                </div>
+                <input id="kmSlider" class="km-slider" type="range" min="0" max="60000" step="500" value="30000" aria-label="Annual business mileage slider">
+              </div>
+              <div class="band-pills" role="group" aria-label="Business mileage bands">
+                <button id="band0Btn" type="button" class="band-pill" data-km="15000">0–26k</button>
+                <button id="band1Btn" type="button" class="band-pill is-selected" data-km="30000">26k–39k</button>
+                <button id="band2Btn" type="button" class="band-pill" data-km="42000">39k–48k</button>
+                <button id="band3Btn" type="button" class="band-pill" data-km="50000">48k+</button>
+              </div>
+            </div>
+          </div>
+
+          <details id="optionsAccordion" class="options-accordion">
+            <summary>
+              <span>Part-year dates, contribution &amp; PAYE estimate</span>
+              <span id="optionsBadge" class="summary-pill tabular">Full yr · 52.35%</span>
+            </summary>
+            <div class="options-body">
+              <label class="check-row">
+                <input id="partYearToggle" type="checkbox">
+                <span>Pro-rate for part-year car availability (UTC days)</span>
+              </label>
+              <div id="partYearFields" class="date-grid" hidden>
+                <label class="sub-field">
+                  <span>Available from</span>
+                  <input id="availFrom" type="date" size="1" value="2026-01-01" dir="ltr">
+                </label>
+                <label class="sub-field">
+                  <span>Available to</span>
+                  <input id="availTo" type="date" size="1" value="2026-12-31" dir="ltr">
+                </label>
+                <div id="activeDaysNote" class="days-note tabular">365 / 365 days</div>
+              </div>
+
+              <div class="sub-field">
+                <div class="field-head">
+                  <label for="contribInput">Employee contribution (“making good”, €/yr)</label>
+                  <span class="field-hint">Deducted from annual BIK</span>
+                </div>
+                <div class="input-box">
+                  <span class="unit-prefix" aria-hidden="true">€</span>
+                  <input id="contribInput" type="number" inputmode="decimal" min="0" max="100000" step="100" size="1" value="0" dir="ltr">
+                </div>
+              </div>
+
+              <div class="sub-field">
+                <div class="field-head">
+                  <span>Marginal Payroll Tax Estimate (PAYE + USC + PRSI)</span>
+                </div>
+                <div class="tax-presets" role="group" aria-label="Marginal tax presets">
+                  <button id="taxHigher" type="button" class="chip-btn is-selected" aria-pressed="true">Higher 52.35%</button>
+                  <button id="taxMiddle" type="button" class="chip-btn" aria-pressed="false">Standard 27.35%</button>
+                  <button id="taxOff" type="button" class="chip-btn" aria-pressed="false">BIK only</button>
+                </div>
+                <div id="customTaxGrid" class="tax-select-grid">
+                  <label class="sub-field">
+                    <span>Income Tax</span>
+                    <select id="itSelect">
+                      <option value="4000" selected>40%</option>
+                      <option value="2000">20%</option>
+                      <option value="0">0%</option>
+                    </select>
+                  </label>
+                  <label class="sub-field">
+                    <span>USC</span>
+                    <select id="uscSelect">
+                      <option value="800" selected>8%</option>
+                      <option value="300">3%</option>
+                      <option value="200">2%</option>
+                      <option value="50">0.5%</option>
+                      <option value="0">0%</option>
+                    </select>
+                  </label>
+                  <label class="sub-field">
+                    <span>PRSI (Class A)</span>
+                    <select id="prsiSelect">
+                      <option value="435" selected>4.35% (Oct 2026+)</option>
+                      <option value="420">4.20% (Jan–Sep 2026)</option>
+                      <option value="410">4.10% (2025)</option>
+                      <option value="0">0%</option>
+                    </select>
+                  </label>
+                </div>
+              </div>
+            </div>
+          </details>
+        </div>
+      </section>
+
+      <section id="panelBreakdown" class="panel right-col" aria-labelledby="tabBreakdown">
+        <div class="card result-card">
+          <div class="result-top">
+            <span id="resultEyebrow" class="result-eyebrow tabular">2026 · Cat A1 (0 g/km EV) · 12% BIK Rate</span>
+            <div class="result-hero">
+              <div class="hero-label">Annual Taxable BIK (Cash Equivalent)</div>
+              <div id="annualBikValue" class="hero-number tabular" dir="ltr">€2,640.00</div>
+              <div class="hero-sub tabular">
+                <span>Monthly: <strong id="monthlyBikValue" dir="ltr">€220.00</strong></span>
+                <span>Weekly: <strong id="weeklyBikValue" dir="ltr">€50.77</strong></span>
+              </div>
+            </div>
+            <div id="payrollBox" class="payroll-box tabular">
+              <span id="payrollLabel">Est. Payroll Cost (52.35%)</span>
+              <strong id="payrollAnnual" dir="ltr">€1,382.04 / yr</strong>
+              <span id="payrollMonthly" class="payroll-sub" dir="ltr">(€115.17 / mo)</span>
+            </div>
+          </div>
+
+          <div id="cliffHint" class="insight-bar"></div>
+          <div id="yearCompareHint" class="compare-bar tabular"></div>
+
+          <h2 class="section-label">Statutory Calculation Breakdown</h2>
+          <dl class="ledger tabular">
+            <div><dt>Original Market Value (OMV)</dt><dd id="bkOmv" dir="ltr">€52,000.00</dd></div>
+            <div><dt id="bkUnivLabel">Universal OMV reduction (Cat A1–D)</dt><dd id="bkUniv" dir="ltr">−€10,000.00</dd></div>
+            <div id="bkEvRow"><dt id="bkEvLabel">EV-specific OMV relief (2026)</dt><dd id="bkEv" dir="ltr">−€20,000.00</dd></div>
+            <div class="ledger-subtotal"><dt>Adjusted Taxable OMV</dt><dd id="bkAdjOmv" dir="ltr">€22,000.00</dd></div>
+            <div><dt id="bkRateLabel">BIK rate (26,001–39,000 km)</dt><dd id="bkRate" dir="ltr">12%</dd></div>
+            <div id="bkProRataRow" hidden><dt id="bkProRataLabel">Part-year pro-rata</dt><dd id="bkProRata" dir="ltr">365 / 365 days</dd></div>
+            <div id="bkContribRow" hidden><dt>Less employee contribution</dt><dd id="bkContrib" dir="ltr">−€0.00</dd></div>
+            <div class="ledger-total"><dt>Taxable BIK Cash Equivalent</dt><dd id="bkTotal" dir="ltr">€2,640.00</dd></div>
+          </dl>
+
+          <h2 class="section-label" id="matrixHeading">Category A1 Mileage Band Matrix (2026)</h2>
+          <div id="rateMatrix" class="rate-matrix tabular" role="table" aria-label="BIK rates across mileage bands"></div>
+
+          <div class="result-actions">
+            <button id="printBtn" type="button" class="btn-primary">Print / A4 Summary</button>
+            <button id="copySummaryBtn" type="button" class="btn-secondary">Copy Summary</button>
+          </div>
+
+          <p class="disclaimer" data-text="disclaimer">For local estimation only — not formal tax or legal advice. Rules reflect Revenue Commissioners (Ireland) TDM Part 05-01-01b for tax years 2025–2026.</p>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <dialog aria-labelledby="guide">
+    <form method="dialog" class="dialog-head">
+      <h2 id="guide" data-text="help">Help &amp; legal notes</h2>
+      <button id="close" type="button" aria-label="Close">×</button>
+    </form>
+
+    <div class="dialog-controls">
+      <div id="langRow" class="lang-row" hidden>
+        <label for="language" data-text="language">Language</label>
+        <select id="language" aria-label="Language" hidden></select>
+      </div>
+      <button id="share" type="button" data-role="share" data-text="share">Share tool link</button>
+    </div>
+
+    <div class="guide-body">
+      <h3>Ireland Company Car BIK (2025–2026)</h3>
+      <p><strong>Original Market Value (OMV):</strong> Use the official Irish list price (including VAT and VRT) when the car was first registered as new, even if bought second-hand or discounted.</p>
+      <p><strong>2026 EV Rule Changes:</strong> From 1 January 2026, zero-emission vehicles (0 g/km) move into dedicated <strong>Category A1</strong> (15% / 12% / 9% / 6%) with a combined <strong>€30,000</strong> OMV reduction (€10,000 universal + €20,000 EV relief). In 2025, EVs received €45,000 total OMV reduction under Category A rates (22.5% / 18% / 13.5% / 9%).</p>
+      <p><strong>Business Mileage:</strong> Exclude regular home-to-work commuting. The 48,001+ km highest-relief band is permanent from 2026.</p>
+      <p><strong>100% Local &amp; Private:</strong> All inputs stay in your browser only. Nothing is uploaded.</p>
+      <p class="disclaimer" data-text="disclaimer">For local estimation only — not formal tax or legal advice. Rules reflect Revenue Commissioners (Ireland) TDM Part 05-01-01b for tax years 2025–2026.</p>
+      <p class="authority-note">Source: <span dir="ltr">Revenue Commissioners (Ireland) · TDM Part 05-01-01b</span></p>
+    </div>
+
+    <p data-text="fixedVersion"></p>
+
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">More apps by TaiOne ↗</a>
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=ie-bik-car&amp;v=v001&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <details dir="ltr" lang="en"><summary>© 2026 TaiOne · MIT License</summary><pre>MIT License
+
+Copyright (c) 2026 TaiOne
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</pre></details>
+      </div>
+    </footer>
+  </dialog>
+
+  <div id="toast" popover="manual" role="status" aria-live="polite">
+    <span id="toastText"></span>
+    <button id="toastUndo" type="button" class="toast-undo" hidden data-text="undo">Undo</button>
+  </div>
+<script>
+const RELEASE = 'v001';
+</script>
+<script>
+'use strict';
+
+// (A) Region-locked Ireland (IE) tool: Beta single-language [en] (R127).
+const messages = {
+  en: {
+    name: 'English',
+    appTitle: 'IE Company Car BIK Calc',
+    regionBadge: 'IE',
+    help: 'Help & legal notes',
+    close: 'Close',
+    language: 'Language',
+    auto: 'Automatic',
+    share: 'Share tool link',
+    shareCopied: 'Tool link copied.',
+    shareFailed: 'Unable to copy link. Copy the URL from your browser.',
+    pastTitle: 'Version history',
+    pastCurrent: 'Current version',
+    pastHint: 'Open a fixed version in a new tab with separate settings, or download its HTML file. Your current app stays unchanged.',
+    openPast: 'Open',
+    savePast: 'Download',
+    pastAll: 'Show all versions',
+    pastLoading: 'Loading…',
+    pastEmpty: 'No earlier versions available.',
+    pastUnavailable: 'Connect to the internet and reopen version history to retry.',
+    installApple: 'In Safari, tap Share → Add to Home Screen → Add.',
+    installAndroid: 'In Chrome, open the ⋮ menu and choose Install or Add to Home screen. Follow the prompts.',
+    download: 'Download offline HTML',
+    browserUpdates: 'Your browser checks for updates when you open this page.',
+    updates: 'To update this installed app, select “Check for updates and install”. The new version takes effect next time you open it.',
+    downloadHelp: 'Save the current version as an offline HTML file. This does not update the installed app. Download again for a newer version.',
+    fixedVersion: 'The HTML file never updates itself, even online. Download it again for a newer version.',
+    author: 'TaiOne sounds like Taiwan. If these little tools make your day a bit easier, I hope they’ll bring Taiwan a little closer to your heart.',
+    feedback: 'Report issue / suggestion / wish',
+    moreApps: 'More apps by TaiOne ↗',
+    moreAppsAria: 'More apps by TaiOne (opens in a new tab)',
+    checkUpdate: 'Check for updates and install',
+    checking: 'Checking…',
+    latest: 'Already up to date.',
+    updated: 'Update saved. It will apply next time you open the app.',
+    updateFailed: 'Update failed. Try again when online.',
+    undo: 'Undo',
+    resetDone: 'Inputs reset to blank.',
+    restored: 'Previous inputs restored.',
+    summaryCopied: 'BIK summary copied to clipboard.',
+    copyFailed: 'Clipboard unavailable. Use Print / A4 instead.',
+    presetLoaded: 'Example vehicle loaded.',
+    disclaimer: 'For local estimation only — not formal tax or legal advice. Rules reflect Revenue Commissioners (Ireland) TDM Part 05-01-01b for tax years 2025–2026.',
+    lawReviewBanner: 'Tax year 2025–2026 rules shown (scheduled review due 2027-01-01). Verify current rates with Revenue Commissioners; calculation remains open for reference and prior-year checks.'
+  }
+};
+
+function matchLanguage() {
+  return 'en';
+}
+
+function detectLanguage() {
+  return 'en';
+}
+
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = { messages, matchLanguage, detectLanguage };
+}
+</script>
+<script>
+'use strict';
+
+// (A) Region-locked Ireland (IE) Revenue Benefit-in-Kind (BIK) company car logic.
+// Statutory reference: Revenue Commissioners TDM Part 05-01-01b (2025-2026).
+const LAW_META = Object.freeze({
+  region: 'IE',
+  taxYear: '2025-2026',
+  effectiveFrom: '2025-01-01',
+  reviewDue: '2027-01-01',
+  authority: 'Revenue Commissioners (Ireland)',
+  officialUrl: 'https://www.revenue.ie/en/employing-people/benefit-in-kind-for-employers-and-employees/private-use-of-company-cars/index.aspx'
+});
+
+const MILEAGE_BANDS = Object.freeze([
+  { id: 0, minKm: 0, maxKm: 26000, label: '0 – 26,000 km', shortLabel: '0–26k' },
+  { id: 1, minKm: 26001, maxKm: 39000, label: '26,001 – 39,000 km', shortLabel: '26k–39k' },
+  { id: 2, minKm: 39001, maxKm: 48000, label: '39,001 – 48,000 km', shortLabel: '39k–48k' },
+  { id: 3, minKm: 48001, maxKm: Infinity, label: '48,001+ km', shortLabel: '48k+' }
+]);
+
+// Rates in basis points (100 bps = 1.00%)
+const CO2_CATEGORIES = Object.freeze({
+  A1: {
+    code: 'A1',
+    range: '0 g/km',
+    title: 'Zero emission (EV)',
+    rates2026: [1500, 1200, 900, 600],
+    rates2025: [2250, 1800, 1350, 900] // In 2025, 0 g/km sat in Category A
+  },
+  A: {
+    code: 'A',
+    range: '1–59 g/km',
+    title: 'Ultra-low (PHEV)',
+    rates2026: [2250, 1800, 1350, 900],
+    rates2025: [2250, 1800, 1350, 900]
+  },
+  B: {
+    code: 'B',
+    range: '60–99 g/km',
+    title: 'Low emission',
+    rates2026: [2625, 2100, 1575, 1050],
+    rates2025: [2625, 2100, 1575, 1050]
+  },
+  C: {
+    code: 'C',
+    range: '100–139 g/km',
+    title: 'Mid emission',
+    rates2026: [3000, 2400, 1800, 1200],
+    rates2025: [3000, 2400, 1800, 1200]
+  },
+  D: {
+    code: 'D',
+    range: '140–179 g/km',
+    title: 'Higher emission',
+    rates2026: [3375, 2700, 2025, 1350],
+    rates2025: [3375, 2700, 2025, 1350]
+  },
+  E: {
+    code: 'E',
+    range: '180+ g/km',
+    title: 'Highest emission',
+    rates2026: [3750, 3000, 2250, 1500],
+    rates2025: [3750, 3000, 2250, 1500]
+  }
+});
+
+const TAX_PRESETS = Object.freeze({
+  higher: { id: 'higher', label: 'Higher (52.35%)', itBps: 4000, uscBps: 800, prsiBps: 435 },
+  middle: { id: 'middle', label: 'Standard (27.35%)', itBps: 2000, uscBps: 300, prsiBps: 435 },
+  off: { id: 'off', label: 'BIK only', itBps: 0, uscBps: 0, prsiBps: 0 }
+});
+
+function parseIsoUtc(ymd) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(ymd || '').trim());
+  if (!m) return null;
+  const y = Number(m[1]), mo = Number(m[2]), d = Number(m[3]);
+  const ms = Date.UTC(y, mo - 1, d);
+  const dt = new Date(ms);
+  if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== mo - 1 || dt.getUTCDate() !== d) return null;
+  return ms;
+}
+
+function isLawReviewDue(now = new Date()) {
+  const dueMs = parseIsoUtc(LAW_META.reviewDue);
+  if (dueMs === null) return false;
+  const dt = now instanceof Date ? now : new Date(now);
+  if (Number.isNaN(dt.getTime())) return false;
+  const todayMs = Date.UTC(dt.getUTCFullYear(), dt.getUTCMonth(), dt.getUTCDate());
+  return todayMs >= dueMs;
+}
+
+function daysInTaxYear(taxYear) {
+  const y = Number(taxYear);
+  const start = Date.UTC(y, 0, 1);
+  const end = Date.UTC(y + 1, 0, 1);
+  return Math.round((end - start) / 86400000);
+}
+
+function calcActiveDaysUtc(taxYear, fromStr, toStr) {
+  const y = Number(taxYear) === 2025 ? 2025 : 2026;
+  const yearStart = Date.UTC(y, 0, 1);
+  const yearEnd = Date.UTC(y, 11, 31);
+  const yearDays = daysInTaxYear(y);
+
+  const parsedFrom = parseIsoUtc(fromStr);
+  const parsedTo = parseIsoUtc(toStr);
+  if (parsedFrom === null || parsedTo === null) {
+    return { activeDays: yearDays, yearDays, clampedFrom: `${y}-01-01`, clampedTo: `${y}-12-31`, isFullYear: true };
+  }
+  const fromMs = Math.max(yearStart, Math.min(yearEnd, parsedFrom));
+  const toMs = Math.max(yearStart, Math.min(yearEnd, parsedTo));
+  if (toMs < fromMs) {
+    return { activeDays: 0, yearDays, clampedFrom: toIsoUtc(fromMs), clampedTo: toIsoUtc(toMs), isFullYear: false };
+  }
+  const activeDays = Math.round((toMs - fromMs) / 86400000) + 1;
+  return {
+    activeDays,
+    yearDays,
+    clampedFrom: toIsoUtc(fromMs),
+    clampedTo: toIsoUtc(toMs),
+    isFullYear: activeDays === yearDays
+  };
+}
+
+function toIsoUtc(ms) {
+  const dt = new Date(ms);
+  const y = dt.getUTCFullYear();
+  const m = String(dt.getUTCMonth() + 1).padStart(2, '0');
+  const d = String(dt.getUTCDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+function findMileageBand(km) {
+  const cleanKm = Math.max(0, Math.round(Number(km) || 0));
+  for (const band of MILEAGE_BANDS) {
+    if (cleanKm >= band.minKm && cleanKm <= band.maxKm) return band;
+  }
+  return MILEAGE_BANDS[3];
+}
+
+function getOmvReductionCaps(taxYear, categoryCode) {
+  const y = Number(taxYear) === 2025 ? 2025 : 2026;
+  const code = CO2_CATEGORIES[categoryCode] ? categoryCode : 'A1';
+  if (code === 'E') {
+    return { universalCapCents: 0, evCapCents: 0 };
+  }
+  const universalCapCents = 1000000; // €10,000 for Categories A1–D in 2025 & 2026
+  const evCapCents = code === 'A1' ? (y === 2025 ? 3500000 : 2000000) : 0;
+  return { universalCapCents, evCapCents };
+}
+
+function calculateBik(input = {}) {
+  const taxYear = Number(input.taxYear) === 2025 ? 2025 : 2026;
+  const categoryCode = CO2_CATEGORIES[input.category] ? input.category : 'A1';
+  const category = CO2_CATEGORIES[categoryCode];
+  const omvCents = Number.isInteger(input.omvCents)
+    ? Math.max(0, input.omvCents)
+    : Math.max(0, Math.round((Number(input.omvEur) || 0) * 100));
+  const annualKm = Math.max(0, Math.round(Number(input.annualKm) || 0));
+  const contribCents = Number.isInteger(input.contribCents)
+    ? Math.max(0, input.contribCents)
+    : Math.max(0, Math.round((Number(input.contribEur) || 0) * 100));
+
+  const band = findMileageBand(annualKm);
+  const rates = taxYear === 2025 ? category.rates2025 : category.rates2026;
+  const rateBps = rates[band.id];
+
+  const { universalCapCents, evCapCents } = getOmvReductionCaps(taxYear, categoryCode);
+  const universalReliefCents = Math.min(omvCents, universalCapCents);
+  const remainingAfterUniversal = Math.max(0, omvCents - universalReliefCents);
+  const evReliefCents = Math.min(remainingAfterUniversal, evCapCents);
+  const totalReliefCents = universalReliefCents + evReliefCents;
+  const adjustedOmvCents = omvCents - totalReliefCents;
+
+  const fullYearGrossBikCents = Math.round((adjustedOmvCents * rateBps) / 10000);
+  const partYear = input.partYear === true
+    ? calcActiveDaysUtc(taxYear, input.availableFrom, input.availableTo)
+    : { activeDays: daysInTaxYear(taxYear), yearDays: daysInTaxYear(taxYear), clampedFrom: `${taxYear}-01-01`, clampedTo: `${taxYear}-12-31`, isFullYear: true };
+
+  const proRataBikCents = partYear.isFullYear
+    ? fullYearGrossBikCents
+    : Math.round((fullYearGrossBikCents * partYear.activeDays) / partYear.yearDays);
+
+  const appliedContribCents = Math.min(proRataBikCents, contribCents);
+  const annualBikCents = proRataBikCents - appliedContribCents;
+  const monthlyBikCents = Math.round(annualBikCents / 12);
+  const weeklyBikCents = Math.round(annualBikCents / 52);
+
+  const itBps = Math.max(0, Math.round(Number(input.itBps) || 0));
+  const uscBps = Math.max(0, Math.round(Number(input.uscBps) || 0));
+  const prsiBps = Math.max(0, Math.round(Number(input.prsiBps) || 0));
+  const combinedTaxBps = itBps + uscBps + prsiBps;
+  const estAnnualTaxCents = Math.round((annualBikCents * combinedTaxBps) / 10000);
+  const estMonthlyTaxCents = Math.round(estAnnualTaxCents / 12);
+  const estWeeklyTaxCents = Math.round(estAnnualTaxCents / 52);
+
+  let nextBandHint = null;
+  if (band.id < 3 && adjustedOmvCents > 0) {
+    const nextBand = MILEAGE_BANDS[band.id + 1];
+    const nextRateBps = rates[nextBand.id];
+    const nextFullYearCents = Math.round((adjustedOmvCents * nextRateBps) / 10000);
+    const nextProRataCents = partYear.isFullYear
+      ? nextFullYearCents
+      : Math.round((nextFullYearCents * partYear.activeDays) / partYear.yearDays);
+    const nextAnnualBikCents = Math.max(0, nextProRataCents - contribCents);
+    const savingCents = annualBikCents - nextAnnualBikCents;
+    if (savingCents > 0) {
+      nextBandHint = {
+        kmNeeded: nextBand.minKm - annualKm,
+        nextBandMinKm: nextBand.minKm,
+        nextRateBps,
+        savingCents
+      };
+    }
+  }
+
+  return {
+    taxYear,
+    categoryCode,
+    category,
+    omvCents,
+    annualKm,
+    band,
+    rates,
+    rateBps,
+    universalCapCents,
+    evCapCents,
+    universalReliefCents,
+    evReliefCents,
+    totalReliefCents,
+    adjustedOmvCents,
+    fullYearGrossBikCents,
+    partYear,
+    proRataBikCents,
+    contribCents,
+    appliedContribCents,
+    annualBikCents,
+    monthlyBikCents,
+    weeklyBikCents,
+    combinedTaxBps,
+    estAnnualTaxCents,
+    estMonthlyTaxCents,
+    estWeeklyTaxCents,
+    nextBandHint
+  };
+}
+
+function formatEurFromCents(cents) {
+  const neg = cents < 0;
+  const abs = Math.abs(Math.round(cents));
+  const whole = Math.floor(abs / 100);
+  const rem = String(abs % 100).padStart(2, '0');
+  return `${neg ? '-' : ''}€${whole.toLocaleString('en-IE')}.${rem}`;
+}
+
+function formatPctFromBps(bps) {
+  const pct = bps / 100;
+  return Number.isInteger(pct) ? `${pct}%` : `${pct.toFixed(2).replace(/0$/, '')}%`;
+}
+
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = {
+    LAW_META,
+    MILEAGE_BANDS,
+    CO2_CATEGORIES,
+    TAX_PRESETS,
+    parseIsoUtc,
+    isLawReviewDue,
+    daysInTaxYear,
+    calcActiveDaysUtc,
+    findMileageBand,
+    getOmvReductionCaps,
+    calculateBik,
+    formatEurFromCents,
+    formatPctFromBps
+  };
+}
+</script>
+<script>
+'use strict';
+
+const el = id => document.getElementById(id);
+const STATE_KEY = 'ie-bik-car.state.v1';
+const CAT_IDS = ['catA1', 'catA', 'catB', 'catC', 'catD', 'catE'];
+const BAND_IDS = ['band0Btn', 'band1Btn', 'band2Btn', 'band3Btn'];
+
+const DEFAULT_STATE = () => ({
+  taxYear: 2026,
+  omvEur: 52000,
+  category: 'A1',
+  annualKm: 30000,
+  partYear: false,
+  availFrom: '2026-01-01',
+  availTo: '2026-12-31',
+  contribEur: 0,
+  taxPreset: 'higher',
+  itBps: 4000,
+  uscBps: 800,
+  prsiBps: 435
+});
+
+let state = loadState();
+let undoSnapshot = null;
+let toastTimer = 0;
+
+function loadState() {
+  const base = DEFAULT_STATE();
+  try {
+    const raw = localStorage.getItem('archive:ie-bik-car:v001:' + STATE_KEY);
+    if (!raw) return base;
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object') return base;
+    return {
+      taxYear: Number(parsed.taxYear) === 2025 ? 2025 : 2026,
+      omvEur: Number.isFinite(Number(parsed.omvEur)) ? Math.max(0, Number(parsed.omvEur)) : base.omvEur,
+      category: CO2_CATEGORIES[parsed.category] ? parsed.category : base.category,
+      annualKm: Number.isFinite(Number(parsed.annualKm)) ? Math.max(0, Math.round(Number(parsed.annualKm))) : base.annualKm,
+      partYear: Boolean(parsed.partYear),
+      availFrom: typeof parsed.availFrom === 'string' ? parsed.availFrom : base.availFrom,
+      availTo: typeof parsed.availTo === 'string' ? parsed.availTo : base.availTo,
+      contribEur: Number.isFinite(Number(parsed.contribEur)) ? Math.max(0, Number(parsed.contribEur)) : 0,
+      taxPreset: ['higher', 'middle', 'off', 'custom'].includes(parsed.taxPreset) ? parsed.taxPreset : 'higher',
+      itBps: Number.isFinite(Number(parsed.itBps)) ? Math.max(0, Number(parsed.itBps)) : base.itBps,
+      uscBps: Number.isFinite(Number(parsed.uscBps)) ? Math.max(0, Number(parsed.uscBps)) : base.uscBps,
+      prsiBps: Number.isFinite(Number(parsed.prsiBps)) ? Math.max(0, Number(parsed.prsiBps)) : base.prsiBps
+    };
+  } catch {
+    return base;
+  }
+}
+
+function saveState() {
+  try {
+    localStorage.setItem('archive:ie-bik-car:v001:' + STATE_KEY, JSON.stringify(state));
+  } catch {}
+}
+
+function isCalculatorDirty() {
+  return state.omvEur > 0 && JSON.stringify(state) !== JSON.stringify(DEFAULT_STATE());
+}
+
+const dialog = document.querySelector('dialog');
+const toast = el('toast');
+const toastText = el('toastText');
+const toastUndo = el('toastUndo');
+
+function showToast(message, options = {}) {
+  if (!toast || !toastText) return;
+  clearTimeout(toastTimer);
+  toastText.textContent = String(message ?? '');
+  if (toastUndo) {
+    if (typeof options.onUndo === 'function') {
+      toastUndo.hidden = false;
+      toastUndo.onclick = () => {
+        clearTimeout(toastTimer);
+        hideToast();
+        options.onUndo();
+      };
+    } else {
+      toastUndo.hidden = true;
+      toastUndo.onclick = null;
+    }
+  }
+  if (typeof toast.showPopover === 'function') {
+    try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+    try { toast.showPopover(); } catch {}
+  }
+  toast.classList.add('show');
+  toastTimer = setTimeout(hideToast, options.durationMs || (options.onUndo ? 4500 : 1800));
+}
+
+function hideToast() {
+  if (!toast) return;
+  toast.classList.remove('show');
+  if (typeof toast.hidePopover === 'function') {
+    try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+  }
+}
+
+function initI18nAndMeta() {
+  const t = messages.en;
+  document.documentElement.lang = 'en';
+  document.documentElement.dir = 'ltr';
+  el('version').textContent = RELEASE;
+
+  // R127: Single-language [en] hides #language everywhere; keep option wiring ready if expanded later.
+  const langRow = el('langRow');
+  const language = el('language');
+  if (langRow) langRow.hidden = true;
+  if (language) {
+    language.hidden = true;
+    language.add(new Option(t.name, 'en'));
+    language.value = 'en';
+  }
+
+  for (const id of ['help', 'close']) el(id).setAttribute('aria-label', t[id]);
+  for (const node of document.querySelectorAll('[data-text]')) {
+    if (t[node.dataset.text]) node.textContent = t[node.dataset.text];
+  }
+  const moreApps = el('moreApps');
+  if (moreApps) moreApps.setAttribute('aria-label', t.moreAppsAria);
+  const fb = el('feedback');
+  if (fb) {
+    const ver = typeof RELEASE === 'string' ? RELEASE : 'v001';
+    const params = new URLSearchParams({ app: 'ie-bik-car', v: ver, lang: 'en' });
+    fb.setAttribute('href', 'https://peterkuo.github.io/webApps/feedback/?' + params.toString());
+  }
+
+  // R130: Check LAW_META.reviewDue and show subtle yellow banner when overdue (calculation stays open).
+  const banner = el('lawReviewBanner');
+  if (banner) banner.hidden = !isLawReviewDue(new Date());
+}
+
+function syncInputsFromState() {
+  el('year2026').classList.toggle('is-selected', state.taxYear === 2026);
+  el('year2026').setAttribute('aria-pressed', String(state.taxYear === 2026));
+  el('year2025').classList.toggle('is-selected', state.taxYear === 2025);
+  el('year2025').setAttribute('aria-pressed', String(state.taxYear === 2025));
+
+  el('omvInput').value = state.omvEur === 0 ? '' : String(state.omvEur);
+  el('kmInput').value = String(state.annualKm);
+  el('kmSlider').value = String(Math.min(60000, state.annualKm));
+  el('contribInput').value = state.contribEur === 0 ? '' : String(state.contribEur);
+
+  for (const id of CAT_IDS) {
+    const btn = el(id);
+    if (!btn) continue;
+    const active = btn.dataset.cat === state.category;
+    btn.classList.toggle('is-selected', active);
+    btn.setAttribute('aria-pressed', String(active));
+  }
+  const catA1Span = el('catA1').querySelector('span');
+  if (catA1Span) catA1Span.textContent = state.taxYear === 2025 ? '0 g/km (Cat A)' : '0 g/km · EV';
+
+  el('partYearToggle').checked = state.partYear;
+  el('partYearFields').hidden = !state.partYear;
+  el('availFrom').min = `${state.taxYear}-01-01`;
+  el('availFrom').max = `${state.taxYear}-12-31`;
+  el('availTo').min = `${state.taxYear}-01-01`;
+  el('availTo').max = `${state.taxYear}-12-31`;
+  el('availFrom').value = state.availFrom;
+  el('availTo').value = state.availTo;
+
+  el('taxHigher').classList.toggle('is-selected', state.taxPreset === 'higher');
+  el('taxHigher').setAttribute('aria-pressed', String(state.taxPreset === 'higher'));
+  el('taxMiddle').classList.toggle('is-selected', state.taxPreset === 'middle');
+  el('taxMiddle').setAttribute('aria-pressed', String(state.taxPreset === 'middle'));
+  el('taxOff').classList.toggle('is-selected', state.taxPreset === 'off');
+  el('taxOff').setAttribute('aria-pressed', String(state.taxPreset === 'off'));
+
+  el('itSelect').value = String(state.itBps);
+  el('uscSelect').value = String(state.uscBps);
+  el('prsiSelect').value = String(state.prsiBps);
+  el('customTaxGrid').hidden = state.taxPreset === 'off';
+}
+
+function render() {
+  const res = calculateBik(state);
+  const altYear = state.taxYear === 2026 ? 2025 : 2026;
+  const altRes = calculateBik({ ...state, taxYear: altYear });
+
+  const { universalCapCents, evCapCents } = getOmvReductionCaps(state.taxYear, state.category);
+  const maxRelief = formatEurFromCents(universalCapCents + evCapCents);
+  el('co2ReliefNote').textContent = totalReliefNote(state.category, state.taxYear, maxRelief);
+  el('kmBandTag').textContent = `Band ${res.band.id + 1}: ${res.band.label}`;
+
+  for (let i = 0; i < BAND_IDS.length; i++) {
+    el(BAND_IDS[i]).classList.toggle('is-selected', res.band.id === i);
+  }
+
+  el('activeDaysNote').textContent = `${res.partYear.activeDays} / ${res.partYear.yearDays} days (${res.partYear.clampedFrom} to ${res.partYear.clampedTo})`;
+  const taxBadge = res.combinedTaxBps > 0 ? formatPctFromBps(res.combinedTaxBps) : 'BIK only';
+  const yrBadge = res.partYear.isFullYear ? 'Full yr' : `${res.partYear.activeDays}d`;
+  el('optionsBadge').textContent = `${yrBadge} · ${taxBadge}`;
+
+  const rateText = formatPctFromBps(res.rateBps);
+  const catLabel = state.taxYear === 2025 && res.categoryCode === 'A1' ? 'Cat A (0 g/km EV)' : `Cat ${res.categoryCode} (${res.category.range})`;
+  el('resultEyebrow').textContent = `${res.taxYear} Revenue BIK · ${catLabel} · ${rateText} Rate`;
+
+  const annualStr = formatEurFromCents(res.annualBikCents);
+  const monthlyStr = formatEurFromCents(res.monthlyBikCents);
+  const weeklyStr = formatEurFromCents(res.weeklyBikCents);
+
+  el('annualBikValue').textContent = annualStr;
+  el('monthlyBikValue').textContent = monthlyStr;
+  el('weeklyBikValue').textContent = weeklyStr;
+
+  el('msAnnualBik').textContent = annualStr;
+  el('msMonthlyBik').textContent = `${monthlyStr}/mo`;
+  el('msRateBadge').textContent = `${rateText} · Cat ${res.categoryCode}`;
+
+  const payrollBox = el('payrollBox');
+  if (res.combinedTaxBps > 0) {
+    payrollBox.hidden = false;
+    el('payrollLabel').textContent = `Est. Payroll Tax (${formatPctFromBps(res.combinedTaxBps)})`;
+    el('payrollAnnual').textContent = `${formatEurFromCents(res.estAnnualTaxCents)} / yr`;
+    el('payrollMonthly').textContent = `(${formatEurFromCents(res.estMonthlyTaxCents)} / mo)`;
+  } else {
+    payrollBox.hidden = true;
+  }
+
+  const cliffEl = el('cliffHint');
+  if (res.omvCents === 0) {
+    cliffEl.className = 'insight-bar is-optimal';
+    cliffEl.textContent = 'Enter an Original Market Value (OMV) to view mileage band savings.';
+  } else if (res.adjustedOmvCents === 0) {
+    cliffEl.className = 'insight-bar is-optimal';
+    cliffEl.textContent = `OMV (${formatEurFromCents(res.omvCents)}) is fully covered by the ${maxRelief} reduction — €0.00 taxable BIK.`;
+  } else if (res.nextBandHint) {
+    cliffEl.className = 'insight-bar';
+    cliffEl.textContent = `${res.nextBandHint.kmNeeded.toLocaleString('en-IE')} km more business travel reaches the ${formatPctFromBps(res.nextBandHint.nextRateBps)} band (−${formatEurFromCents(res.nextBandHint.savingCents)}/yr BIK).`;
+  } else {
+    cliffEl.className = 'insight-bar is-optimal';
+    cliffEl.textContent = `Lowest mileage tier reached (${rateText} at 48,001+ km permanent threshold).`;
+  }
+
+  const deltaCents = res.annualBikCents - altRes.annualBikCents;
+  const cmpEl = el('yearCompareHint');
+  if (deltaCents === 0) {
+    cmpEl.textContent = `${altYear} comparison: identical ${formatEurFromCents(altRes.annualBikCents)}/yr BIK.`;
+  } else {
+    const sign = deltaCents > 0 ? '+' : '−';
+    cmpEl.textContent = `vs ${altYear}: ${formatEurFromCents(altRes.annualBikCents)}/yr (${sign}${formatEurFromCents(Math.abs(deltaCents))}/yr in ${res.taxYear}).`;
+  }
+
+  // Ledger breakdown
+  el('bkOmv').textContent = formatEurFromCents(res.omvCents);
+  el('bkUnivLabel').textContent = res.categoryCode === 'E' ? 'Universal OMV reduction (Cat E: none)' : 'Universal OMV reduction (Cat A1–D)';
+  el('bkUniv').textContent = `−${formatEurFromCents(res.universalReliefCents)}`;
+  el('bkEvRow').hidden = res.categoryCode !== 'A1';
+  el('bkEvLabel').textContent = `EV-specific OMV relief (${res.taxYear})`;
+  el('bkEv').textContent = `−${formatEurFromCents(res.evReliefCents)}`;
+  el('bkAdjOmv').textContent = formatEurFromCents(res.adjustedOmvCents);
+  el('bkRateLabel').textContent = `BIK rate (${res.band.label})`;
+  el('bkRate').textContent = rateText;
+
+  el('bkProRataRow').hidden = res.partYear.isFullYear;
+  el('bkProRataLabel').textContent = `Part-year pro-rata (${res.partYear.activeDays} / ${res.partYear.yearDays} days)`;
+  el('bkProRata').textContent = formatEurFromCents(res.proRataBikCents);
+
+  el('bkContribRow').hidden = res.contribCents === 0;
+  el('bkContrib').textContent = `−${formatEurFromCents(res.appliedContribCents)}`;
+  el('bkTotal').textContent = annualStr;
+
+  // Rate matrix
+  el('matrixHeading').textContent = `Category ${res.categoryCode} Mileage Band Matrix (${res.taxYear})`;
+  const matrix = el('rateMatrix');
+  matrix.textContent = '';
+  for (let i = 0; i < MILEAGE_BANDS.length; i++) {
+    const band = MILEAGE_BANDS[i];
+    const rBps = res.rates[i];
+    const bandFullBik = Math.round((res.adjustedOmvCents * rBps) / 10000);
+    const bandProRata = res.partYear.isFullYear
+      ? bandFullBik
+      : Math.round((bandFullBik * res.partYear.activeDays) / res.partYear.yearDays);
+    const bandNet = Math.max(0, bandProRata - res.contribCents);
+
+    const cell = document.createElement('div');
+    cell.className = 'matrix-cell' + (i === res.band.id ? ' is-active' : '');
+    cell.setAttribute('role', 'row');
+    cell.innerHTML = `<span class="mc-band">${band.shortLabel}</span><strong class="mc-rate">${formatPctFromBps(rBps)}</strong><span class="mc-bik">${formatEurFromCents(bandNet)}</span>`;
+    matrix.appendChild(cell);
+  }
+
+  el('printMeta').textContent = `Tax Year ${res.taxYear} · OMV ${formatEurFromCents(res.omvCents)} · ${catLabel} · ${res.annualKm.toLocaleString('en-IE')} km/yr · ${LAW_META.authority}`;
+}
+
+function totalReliefNote(cat, year, maxRelief) {
+  if (cat === 'E') return 'No OMV reduction for Cat E';
+  if (cat === 'A1') return `Up to ${maxRelief} OMV relief (${year})`;
+  return `${maxRelief} universal OMV relief`;
+}
+
+function switchTab(tabId) {
+  const isCalc = tabId === 'tabCalc';
+  el('tabCalc').setAttribute('aria-selected', String(isCalc));
+  el('tabBreakdown').setAttribute('aria-selected', String(!isCalc));
+  el('panelCalc').classList.toggle('is-active', isCalc);
+  el('panelBreakdown').classList.toggle('is-active', !isCalc);
+}
+
+function setTaxYear(year) {
+  const prev = state.taxYear;
+  state.taxYear = year === 2025 ? 2025 : 2026;
+  if (state.availFrom.startsWith(`${prev}-`)) state.availFrom = `${state.taxYear}${state.availFrom.slice(4)}`;
+  if (state.availTo.startsWith(`${prev}-`)) state.availTo = `${state.taxYear}${state.availTo.slice(4)}`;
+  if (state.taxPreset === 'higher' || state.taxPreset === 'middle') {
+    state.prsiBps = state.taxYear === 2025 ? 410 : 435;
+  }
+  syncInputsFromState();
+  saveState();
+  render();
+}
+
+function applyPreset(omvEur, category, annualKm, label) {
+  state.omvEur = omvEur;
+  state.category = category;
+  state.annualKm = annualKm;
+  syncInputsFromState();
+  saveState();
+  render();
+  showToast(label);
+}
+
+function buildTextSummary() {
+  const res = calculateBik(state);
+  return [
+    `IE Company Car BIK (${res.taxYear})`,
+    `OMV: ${formatEurFromCents(res.omvCents)} | CO2: Cat ${res.categoryCode} (${res.category.range})`,
+    `Business mileage: ${res.annualKm.toLocaleString('en-IE')} km (${res.band.label})`,
+    `Adjusted OMV: ${formatEurFromCents(res.adjustedOmvCents)} | BIK Rate: ${formatPctFromBps(res.rateBps)}`,
+    `Taxable BIK: ${formatEurFromCents(res.annualBikCents)}/yr (${formatEurFromCents(res.monthlyBikCents)}/mo | ${formatEurFromCents(res.weeklyBikCents)}/wk)`,
+    res.combinedTaxBps > 0 ? `Est. Payroll Tax (${formatPctFromBps(res.combinedTaxBps)}): ${formatEurFromCents(res.estAnnualTaxCents)}/yr (${formatEurFromCents(res.estMonthlyTaxCents)}/mo)` : null,
+    `Source: Revenue Commissioners (Ireland) TDM Part 05-01-01b — local estimate only.`
+  ].filter(Boolean).join('\n');
+}
+
+async function copyText(text, okMsg, failMsg) {
+  if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+    try {
+      await navigator.clipboard.writeText(text);
+      showToast(okMsg);
+      return;
+    } catch {}
+  }
+  try {
+    const area = document.createElement('textarea');
+    area.value = text;
+    area.setAttribute('readonly', '');
+    area.style.position = 'fixed';
+    area.style.opacity = '0';
+    document.body.append(area);
+    area.select();
+    const ok = document.execCommand('copy');
+    area.remove();
+    showToast(ok ? okMsg : failMsg);
+  } catch {
+    showToast(failMsg);
+  }
+}
+
+function wireEvents() {
+  el('tabCalc').onclick = () => switchTab('tabCalc');
+  el('tabBreakdown').onclick = () => switchTab('tabBreakdown');
+
+  el('year2026').onclick = () => setTaxYear(2026);
+  el('year2025').onclick = () => setTaxYear(2025);
+
+  el('presetEv').onclick = () => applyPreset(52000, 'A1', 30000, 'Loaded EV example (€52k · Cat A1 · 30k km).');
+  el('presetPhev').onclick = () => applyPreset(48000, 'A', 22000, 'Loaded PHEV example (€48k · Cat A · 22k km).');
+  el('presetIce').onclick = () => applyPreset(42000, 'C', 18000, 'Loaded Petrol example (€42k · Cat C · 18k km).');
+
+  el('resetBtn').onclick = () => {
+    undoSnapshot = { ...state };
+    state = { ...DEFAULT_STATE(), omvEur: 0, annualKm: 0, contribEur: 0, partYear: false };
+    syncInputsFromState();
+    saveState();
+    render();
+    showToast(messages.en.resetDone, {
+      onUndo: () => {
+        if (!undoSnapshot) return;
+        state = { ...undoSnapshot };
+        undoSnapshot = null;
+        syncInputsFromState();
+        saveState();
+        render();
+        showToast(messages.en.restored);
+      }
+    });
+  };
+
+  el('omvInput').oninput = () => {
+    const val = Number(el('omvInput').value);
+    state.omvEur = Number.isFinite(val) && val >= 0 ? val : 0;
+    saveState();
+    render();
+  };
+
+  for (const id of CAT_IDS) {
+    const btn = el(id);
+    if (!btn) continue;
+    btn.onclick = () => {
+      state.category = btn.dataset.cat;
+      syncInputsFromState();
+      saveState();
+      render();
+    };
+  }
+
+  el('kmInput').oninput = () => {
+    const val = Math.max(0, Math.round(Number(el('kmInput').value) || 0));
+    state.annualKm = val;
+    el('kmSlider').value = String(Math.min(60000, val));
+    saveState();
+    render();
+  };
+
+  el('kmSlider').oninput = () => {
+    const val = Math.max(0, Math.round(Number(el('kmSlider').value) || 0));
+    state.annualKm = val;
+    el('kmInput').value = String(val);
+    saveState();
+    render();
+  };
+
+  for (const id of BAND_IDS) {
+    const btn = el(id);
+    btn.onclick = () => {
+      const km = Number(btn.dataset.km) || 0;
+      state.annualKm = km;
+      el('kmInput').value = String(km);
+      el('kmSlider').value = String(Math.min(60000, km));
+      saveState();
+      render();
+    };
+  }
+
+  el('partYearToggle').onchange = () => {
+    state.partYear = el('partYearToggle').checked;
+    el('partYearFields').hidden = !state.partYear;
+    saveState();
+    render();
+  };
+
+  el('availFrom').onchange = () => {
+    state.availFrom = el('availFrom').value || `${state.taxYear}-01-01`;
+    saveState();
+    render();
+  };
+
+  el('availTo').onchange = () => {
+    state.availTo = el('availTo').value || `${state.taxYear}-12-31`;
+    saveState();
+    render();
+  };
+
+  el('contribInput').oninput = () => {
+    const val = Number(el('contribInput').value);
+    state.contribEur = Number.isFinite(val) && val >= 0 ? val : 0;
+    saveState();
+    render();
+  };
+
+  const applyTaxPreset = presetKey => {
+    const p = TAX_PRESETS[presetKey];
+    if (!p) return;
+    state.taxPreset = presetKey;
+    state.itBps = p.itBps;
+    state.uscBps = p.uscBps;
+    state.prsiBps = presetKey === 'off' ? 0 : (state.taxYear === 2025 ? 410 : p.prsiBps);
+    syncInputsFromState();
+    saveState();
+    render();
+  };
+
+  el('taxHigher').onclick = () => applyTaxPreset('higher');
+  el('taxMiddle').onclick = () => applyTaxPreset('middle');
+  el('taxOff').onclick = () => applyTaxPreset('off');
+
+  const onCustomTaxChange = () => {
+    state.taxPreset = 'custom';
+    state.itBps = Number(el('itSelect').value) || 0;
+    state.uscBps = Number(el('uscSelect').value) || 0;
+    state.prsiBps = Number(el('prsiSelect').value) || 0;
+    syncInputsFromState();
+    saveState();
+    render();
+  };
+  el('itSelect').onchange = onCustomTaxChange;
+  el('uscSelect').onchange = onCustomTaxChange;
+  el('prsiSelect').onchange = onCustomTaxChange;
+
+  el('printBtn').onclick = () => window.print();
+  el('copySummaryBtn').onclick = () => copyText(buildTextSummary(), messages.en.summaryCopied, messages.en.copyFailed);
+
+  el('help').onclick = () => dialog.showModal();
+  el('close').onclick = () => dialog.close();
+
+  const shareBtn = el('share');
+  if (shareBtn) {
+    shareBtn.onclick = async () => {
+      const url = /^https?:$/.test(location.protocol) ? location.origin + location.pathname : '';
+      const title = document.title;
+      const summary = url ? `${title} — ${url}` : title;
+      if (typeof navigator.share === 'function') {
+        try {
+          await navigator.share(url ? { title, text: title, url } : { title, text: title });
+          return;
+        } catch (err) {
+          if (err && err.name === 'AbortError') return;
+        }
+      }
+      await copyText(summary, messages.en.shareCopied, messages.en.shareFailed);
+    };
+  }
+}
+
+initI18nAndMeta();
+syncInputsFromState();
+render();
+wireEvents();
+</script>
+<script>
+(function enableDownload() {
+  if (!/^https?:$/.test(location.protocol)) return;
+  const link = document.createElement('a');
+  link.href = location.pathname;
+  link.download = 'ie-bik-car-' + RELEASE + '.html';
+  link.dataset.text = 'download';
+  link.textContent = messages[document.documentElement.lang].download;
+  document.querySelector('dialog footer')?.prepend(link);
+  document.addEventListener('keydown',event=>{
+    if (event.defaultPrevented || !event.cancelable || event.altKey || event.shiftKey ||
+        event.ctrlKey===event.metaKey || event.key.toLowerCase()!=='s') return;
+    event.preventDefault();
+    if (!event.repeat) link.click();
+  });
+})();
+</script>
+</body>
+</html>
